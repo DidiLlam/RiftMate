@@ -7973,6 +7973,7 @@ async function shareCard(kind){
   const champs = r ? [r.champion] : day.games.map(g => g.champion);
   const fav = Object.entries(champs.reduce((a, c) => (a[c] = (a[c] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0]?.[0];
   const splash = await loadImg(fav ? `/api/ddimg?p=${encodeURIComponent(`cdn/img/champion/splash/${champId(fav)}_0.jpg`)}` : "");
+  let twoRows = false;
   const draw = async withImages => {
     x.fillStyle = "#0b1110"; x.fillRect(0, 0, W, H);
     if (withImages && splash) { const sc = Math.max((W + 320) / splash.width, H / splash.height); x.globalAlpha = .55; x.drawImage(splash, (W - splash.width * sc) / 2 + 160, (H - splash.height * sc) / 2, splash.width * sc, splash.height * sc); x.globalAlpha = 1; }
@@ -7997,8 +7998,10 @@ async function shareCard(kind){
       if (day.lp != null) { x.font = F(800, 64); x.fillStyle = day.lp >= 0 ? "#3ddc97" : "#ff6b6b"; x.fillText(`${day.lp >= 0 ? "+" : ""}${day.lp} LP`, 60, 350); }
       // each game: the champion, framed green or red, and its K/D/A under it
       // they share the left side with the numbers on the right (from x 760): smaller when there are many games
-      const icons = day.games.slice(-10), slot = Math.min(104, 680 / Math.max(1, icons.length)), S = Math.min(76, slot - 14), small = slot < 90;
-      for (let i = 0; i < icons.length; i++) { const g = icons[i], cx = 60 + i * slot, cy = 372;
+      // 6 a row (the numbers on the right start at x 760); more than 6 games: a second row, and the rank moves to the right
+      const icons = day.games.slice(-12), slot = 104, S = 76, small = false;
+      twoRows = icons.length > 6;
+      for (let i = 0; i < icons.length; i++) { const g = icons[i], cx = 60 + (i % 6) * slot, cy = 372 + Math.floor(i / 6) * 116;
         const im = withImages ? await loadImg(`/api/ddimg?p=${encodeURIComponent(`cdn/${iconVer}/img/champion/${champId(g.champion)}.png`)}`) : null;
         x.save(); x.beginPath(); x.roundRect(cx, cy, S, S, 12); x.clip(); if (im) x.drawImage(im, cx, cy, S, S); else { x.fillStyle = "#24332f"; x.fillRect(cx, cy, S, S); } x.restore();
         x.lineWidth = 5; x.strokeStyle = g.result === "Victòria" ? "#3ddc97" : "#ff6b6b"; x.beginPath(); x.roundRect(cx, cy, S, S, 12); x.stroke();
@@ -8017,9 +8020,9 @@ async function shareCard(kind){
       }
     }
     if (mySolo) {
-      const em = withImages ? await loadImg(emblemUrl(mySolo.tier)) : null;
-      if (em) x.drawImage(em, 60, 500, 84, 84);
-      x.fillStyle = "#e9efed"; x.font = F(700, 34); x.fillText(`${tierTxt({tier: mySolo.tier, rank: mySolo.rank})} · ${mySolo.lp} LP`, em ? 160 : 60, 552);
+      const em = withImages ? await loadImg(emblemUrl(mySolo.tier)) : null, rx = twoRows ? 760 : 60, ry = twoRows ? 492 : 500, es = twoRows ? 64 : 84;
+      if (em) x.drawImage(em, rx, ry, es, es);
+      x.fillStyle = "#e9efed"; x.font = F(700, twoRows ? 28 : 34); x.fillText(`${tierTxt({tier: mySolo.tier, rank: mySolo.rank})} · ${mySolo.lp} LP`, em ? rx + es + 14 : rx, ry + es / 2 + (twoRows ? 10 : 10), W - 50 - (em ? rx + es + 14 : rx));
     }
     x.fillStyle = "#9fb1ab"; x.font = F(500, 22); x.textAlign = "right"; x.fillText(`RiftMate · ${r ? r.date : today()}`, W - 50, H - 46); x.textAlign = "left";
   };
