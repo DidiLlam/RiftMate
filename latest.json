@@ -1,7 +1,7 @@
 {
- "version": "2.9.9",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-2.9.9.exe",
+ "version": "3.0.0",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.0.exe",
  "size": 10395136,
- "sha256": "4ed0709eaf8dab7e90e6b2bfee2364ad41d31ca2afe4d9296801cfbc5e36dc85",
- "notes": "- Historial: colors com a la captura (fons blau fosc, verd turquesa a les victòries, vermell a les derrotes, daurat a les MVP) i números en lletra normal"
+ "sha256": "5e500de33ace9f1d8b03c36c78812601e41f233123267937c7d32371786c9c81",
+ "notes": "- Imatge del dia: els números de la dreta ja no es tapen amb els campions quan has jugat moltes partides"
 }
