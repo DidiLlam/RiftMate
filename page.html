@@ -7996,12 +7996,13 @@ async function shareCard(kind){
       x.font = F(800, 96); x.fillStyle = "#e9efed"; x.fillText(`${day.w}V – ${day.l}D`, 60, 270);
       if (day.lp != null) { x.font = F(800, 64); x.fillStyle = day.lp >= 0 ? "#3ddc97" : "#ff6b6b"; x.fillText(`${day.lp >= 0 ? "+" : ""}${day.lp} LP`, 60, 350); }
       // each game: the champion, framed green or red, and its K/D/A under it
-      const icons = day.games.slice(-10), S = 76;
-      for (let i = 0; i < icons.length; i++) { const g = icons[i], cx = 60 + i * 104, cy = 372;
+      // they share the left side with the numbers on the right (from x 760): smaller when there are many games
+      const icons = day.games.slice(-10), slot = Math.min(104, 680 / Math.max(1, icons.length)), S = Math.min(76, slot - 14), small = slot < 90;
+      for (let i = 0; i < icons.length; i++) { const g = icons[i], cx = 60 + i * slot, cy = 372;
         const im = withImages ? await loadImg(`/api/ddimg?p=${encodeURIComponent(`cdn/${iconVer}/img/champion/${champId(g.champion)}.png`)}`) : null;
         x.save(); x.beginPath(); x.roundRect(cx, cy, S, S, 12); x.clip(); if (im) x.drawImage(im, cx, cy, S, S); else { x.fillStyle = "#24332f"; x.fillRect(cx, cy, S, S); } x.restore();
         x.lineWidth = 5; x.strokeStyle = g.result === "Victòria" ? "#3ddc97" : "#ff6b6b"; x.beginPath(); x.roundRect(cx, cy, S, S, 12); x.stroke();
-        if (g.kda) { x.fillStyle = "#c9d6d2"; x.font = F(600, 19); x.textAlign = "center"; x.fillText(g.kda.join("/"), cx + S / 2, cy + S + 26); x.textAlign = "left"; } }
+        if (g.kda) { x.fillStyle = "#c9d6d2"; x.font = F(600, small ? 15 : 19); x.textAlign = "center"; x.fillText(g.kda.join("/"), cx + S / 2, cy + S + (small ? 22 : 26), slot - 4); x.textAlign = "left"; } }
       // the day in numbers, on the right: K/D/A of all the games, farm, kill participation and the best game
       const gs = day.games.filter(g => g.kda), sum = i => gs.reduce((a, g) => a + (g.kda[i] || 0), 0);
       if (gs.length) {
@@ -8012,7 +8013,7 @@ async function shareCard(kind){
         const best = gs.slice().sort((a, b) => score(b) - score(a))[0];
         const rows = [[`${K} / ${D} / ${A}`, `KDA ${ratio}`], csm != null ? [csm.toFixed(1).replace(".", ","), tr("farm per minut")] : null,
           kpa != null ? [`${kpa}%`, tr("participació")] : null, gs.length > 1 ? [`${displayChamp(best.champion)} ${best.kda.join("/")}`, tr("millor partida")] : null].filter(Boolean);
-        rows.forEach(([v, l], i) => { const y = 200 + i * 80; x.fillStyle = "#e9efed"; x.font = F(700, 36); x.fillText(v, 640, y); x.fillStyle = "#9fb1ab"; x.font = F(500, 20); x.fillText(l, 640, y + 28); });
+        rows.forEach(([v, l], i) => { const y = 200 + i * 80; x.fillStyle = "#e9efed"; x.font = F(700, 36); x.fillText(v, 760, y, W - 50 - 760); x.fillStyle = "#9fb1ab"; x.font = F(500, 20); x.fillText(l, 760, y + 28); });
       }
     }
     if (mySolo) {
