@@ -1,7 +1,7 @@
 {
- "version": "3.0.0",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.0.exe",
- "size": 10395136,
- "sha256": "5e500de33ace9f1d8b03c36c78812601e41f233123267937c7d32371786c9c81",
- "notes": "- Imatge del dia: els números de la dreta ja no es tapen amb els campions quan has jugat moltes partides"
+ "version": "3.0.1",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.1.exe",
+ "size": 10395648,
+ "sha256": "b2b517f44aae30f4b63ec15de938564e9d56bbc7469d1c2829a81ac270d964f1",
+ "notes": "- Imatge del dia: amb més de 6 partides, els campions passen a una segona fila a la mida normal i el rang va a la dreta"
 }
