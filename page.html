@@ -58,24 +58,26 @@ body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px
 a.opg{color:inherit;text-decoration:none;border-bottom:1px dotted transparent}a.opg:hover{border-bottom-color:currentColor;color:var(--accent)}
 a.opg.sm{font-weight:400;color:var(--muted);font-size:.82rem}
 /* match history */
-.mh{--rc:var(--muted);display:grid;grid-template-columns:72px minmax(330px,1fr) 250px;gap:0 18px;align-items:center;border:1px solid color-mix(in srgb,var(--rc) 30%,var(--line));border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer;overflow:hidden;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 16%,var(--panel)) 0%,color-mix(in srgb,var(--rc) 5%,var(--panel)) 45%,var(--panel) 100%)}
-.mh.win{--rc:var(--good)}.mh.lose{--rc:var(--loss)}
-.mh:hover{border-color:color-mix(in srgb,var(--rc) 60%,var(--line))}
+.mh{--rc:#8a93a6;--mhbg:var(--panel);--mhw:var(--good);--mhl:var(--loss);--mhg:#b8862a;--mhbd:#a07a35;display:grid;grid-template-columns:72px minmax(330px,1fr) 250px;gap:0 18px;align-items:center;border:1px solid color-mix(in srgb,var(--fg) 8%,transparent);border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer;overflow:hidden;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 19%,var(--mhbg)) 0%,color-mix(in srgb,var(--rc) 6%,var(--mhbg)) 38%,var(--mhbg) 72%)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mh{--mhbg:#171b26;--mhw:#36d1c4;--mhl:#ff5b45;--mhg:#e9b44c;--mhbd:#7a5c28}}
+:root[data-theme="dark"] .mh{--mhbg:#171b26;--mhw:#36d1c4;--mhl:#ff5b45;--mhg:#e9b44c;--mhbd:#7a5c28}
+.mh.win{--rc:var(--mhw)}.mh.lose{--rc:var(--mhl)}.mh.mvp{--rc:var(--mhg)}
+.mh:hover{border-color:color-mix(in srgb,var(--rc) 45%,transparent)}
 .mh .chp{position:relative;width:64px;height:64px;align-self:start}.mh .chp img{width:64px;height:64px;border-radius:14px;display:block;border:2px solid var(--rc);box-sizing:border-box}
 .mh .chp span{position:absolute;right:-6px;bottom:-6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;font:600 .66rem/1.4 var(--mono);padding:0 5px}
 .mh .mid{display:flex;flex-direction:column;gap:8px;min-width:0}
 .mh .hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.8rem}.mh .hd b{font-size:1.15rem;color:var(--rc)}
-.mh .hd .lp{font:700 .85rem var(--mono)}.mh .hd .lp.up{color:var(--good)}.mh .hd .lp.dn{color:var(--loss)}.mh .hd i{font-style:normal;opacity:.6}
+.mh .hd .lp{font-weight:700;font-size:.85rem}.mh .hd .lp.up{color:var(--mhw)}.mh .hd .lp.dn{color:var(--mhl)}.mh .hd i{font-style:normal;opacity:.6}
 .mh .row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.mh .st{display:flex;flex-direction:column;min-width:64px}.mh .st b{font:700 1rem var(--mono);color:var(--fg)}.mh .st small{color:var(--muted);font:.76rem var(--mono)}
-.mh .st b.kda{color:var(--muted)}.mh .st b.kda.ok{color:var(--fg)}.mh .st b.kda.hi{color:var(--lporange)}
+.mh .st{display:flex;flex-direction:column;min-width:64px}.mh .st b{font-weight:700;font-size:1.02rem;color:var(--fg);white-space:nowrap}.mh .st small{color:var(--muted);font-size:.78rem}
+.mh .st b.kda{color:var(--muted)}.mh .st b.kda.ok{color:var(--fg)}.mh .st b.kda.hi{color:var(--mhg)}
 .mh .sr4{display:grid;grid-template-columns:22px 22px;gap:3px}.mh .sr4 img{width:22px;height:22px;border-radius:5px;background:var(--cool);display:block}.mh .sr4 img.sbrn{border-radius:50%;background:#0006}
 .mh .itm{display:grid;grid-template-columns:repeat(4,26px);gap:3px}.mh .itm span{width:26px;height:26px;border-radius:5px;background:color-mix(in srgb,var(--cool) 70%,transparent);overflow:hidden}.mh .itm img{width:26px;height:26px;display:block}.mh .itm span.trk{border-radius:50%}
-.mh .bdg{display:flex;gap:6px;flex-wrap:wrap}.mh .bdg span{font-size:.74rem;padding:2px 10px;border-radius:7px;border:1px solid color-mix(in srgb,#c8962a 45%,var(--line));color:#e2c06e;background:color-mix(in srgb,#c8962a 8%,transparent)}
-.mh .bdg span.pl{border-color:var(--line);color:var(--muted);background:none}.mh .bdg span.vio{border-color:#7d5ac9;color:#b79cf0;background:color-mix(in srgb,#7d5ac9 10%,transparent)}
+.mh .bdg{display:flex;gap:6px;flex-wrap:wrap}.mh .bdg span{font-size:.76rem;font-weight:600;padding:3px 11px;border-radius:8px;border:1px solid var(--mhbd);color:color-mix(in srgb,var(--mhg) 55%,var(--fg));background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.mh .bdg span.pl{border-color:color-mix(in srgb,var(--mhg) 30%,transparent);color:var(--muted)}.mh .bdg span.vio{border-color:#7d5ac9;color:#b79cf0}.mh .bdg span.top{border-color:var(--mhg);color:var(--mhg)}
 .mh .ppl{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:.76rem}.mh .ppl div{display:flex;align-items:center;gap:5px;min-width:0}
-.mh .ppl img{width:18px;height:18px;border-radius:4px;flex:none}.mh .ppl a{text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.mh .ppl a:hover{color:var(--accent)}.mh .ppl .me a{color:var(--fg);font-weight:700}
+.mh .ppl img{width:18px;height:18px;border-radius:4px;flex:none}.mh .ppl a{text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:color-mix(in srgb,var(--fg) 70%,transparent)}.mh .ppl a:hover{color:var(--accent)}.mh .ppl .me a{color:var(--fg);font-weight:700}
 .mhx{margin:-6px 0 12px}
 /* coach tab */
 .coachtxt p{margin:0 0 10px;line-height:1.55}.coachtxt p b{color:var(--accent)}
@@ -7054,7 +7056,7 @@ function mhCard(m){
   const rep = histCache.find(r => r.map?.match_id === m.id), lp = rep?.lp?.delta;
   const maxDmg = Math.max(...b.players.map(p => p.dmg));
   const badges = [];
-  if (me.badge === "MVP") badges.push(`<span>MVP!</span>`); else if (me.badge === "ACE") badges.push(`<span class="vio">ACE</span>`); else if (me.place) badges.push(`<span class="pl">${["1r", "2n", "3r", "4t"][me.place - 1] || me.place + "è"}</span>`);
+  if (me.badge === "MVP") badges.push(`<span class="top">MVP!</span>`); else if (me.badge === "ACE") badges.push(`<span class="vio">ACE</span>`); else if (me.place) badges.push(`<span class="pl">${["1r", "2n", "3r", "4t"][me.place - 1] || me.place + "è"}</span>`);
   if (me.fb) badges.push(`<span>First Blood</span>`);
   if (me.multi >= 3) badges.push(`<span>${{3: "Triple kill", 4: "Quadra kill", 5: "Pentakill"}[me.multi] || "Pentakill"}</span>`); else if (me.multi === 2) badges.push(`<span>Double kill</span>`);
   if (me.dmg === maxDmg) badges.push(`<span>Més dany</span>`);
@@ -7065,7 +7067,7 @@ function mhCard(m){
   const side = id => b.players.filter(p => p.team === id).map(p => `<div class="${p.me ? "me" : ""}"><img src="${ddChampImg(p.champ)}" alt="" title="${esc(displayChamp(p.champ))}" onerror="this.style.visibility='hidden'"><a href="${opgg(p.name, p.tag)}" target="_blank" rel="noopener" title="${esc(p.name + "#" + (p.tag || ""))} · OP.GG" data-noi18n>${esc(p.name)}</a></div>`);
   const L = side(100), R = side(200), ppl = L.map((x, i) => x + (R[i] || "<div></div>")).join("");
   const kc = kda >= 5 ? "hi" : kda >= 3 ? "ok" : "";
-  return `<div class="mh ${rmk ? "rmk" : win ? "win" : "lose"}" data-id="${esc(m.id)}">
+  return `<div class="mh ${rmk ? "rmk" : win ? "win" : "lose"}${me.badge === "MVP" ? " mvp" : ""}" data-id="${esc(m.id)}">
     <div class="chp"><img src="${ddChampImg(me.champ)}" alt="" title="${esc(displayChamp(me.champ))}" onerror="this.style.visibility='hidden'"><span>${me.level}</span></div>
     <div class="mid">
       <div class="hd"><b>${rmk ? "Remake" : win ? "Victòria" : "Derrota"}</b>${lp != null ? `<span class="lp ${lp >= 0 ? "up" : "dn"}">${lp >= 0 ? "+" : ""}${lp} LP</span>` : ""}<i>·</i><span>${esc(m.queue_txt)}</span><i>·</i><span>${fmtClock(m.duration)}</span><i>·</i><span>${agoTxt(m.end)}</span></div>
