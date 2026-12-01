@@ -1,7 +1,7 @@
 {
- "version": "2.9.7",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-2.9.7.exe",
- "size": 10393600,
- "sha256": "8688a8741617e205171df7bb6059afe56f6a3546c510aee60c20c55a8e0bb50b",
- "notes": "- Jugades: botó Compartir (copia el vídeo per enganxar-lo a WhatsApp o Discord amb Ctrl+V) i botó Carpeta"
+ "version": "2.9.8",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-2.9.8.exe",
+ "size": 10394624,
+ "sha256": "082065be3d04c1d6a1b1920534d4b6805a7a82411dd99a8749db455f9dc31609",
+ "notes": "- Historial: nou format de cada partida (resultat i LP a dalt, KDA, CS/min i or/min grans, objectes en 2 files, distintius i fons del color del resultat)"
 }
