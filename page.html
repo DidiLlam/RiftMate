@@ -2729,8 +2729,11 @@ function mmrData(){
   const lob = solo.slice(0, 20).filter(r => r.lobby?.n >= 5 && !r.lobby.duo).slice(0, 10), lobAvg = avg(lob.map(r => r.lobby.avg));
   const duoG = solo.filter(r => r.lobby?.duo), soloG = solo.filter(r => r.lobby && !r.lobby.duo);
   let est = null;
+  // the estimate is the LP rule: what Riot gives and takes comes straight from your MMR. The rank of the people in your
+  // games only when there are no LP yet: it lags behind (while you climb, your last lobbies are where you were) and
+  // mixing it in made the number say "below your rank" while you win more than you lose (and the chart said otherwise)
   if (myRankAbs != null && off != null) est = myRankAbs + off;
-  if (lobAvg != null && lob.length >= 3) est = est == null ? lobAvg : (est + lobAvg) / 2;
+  else if (lobAvg != null && lob.length >= 3) est = lobAvg;
   // over time: each game, the rank then and the LP rule over the 10 games up to it
   const hist = []; let abs = myRankAbs;
   if (abs != null) for (let i = 0; i < Math.min(solo.length, 40); i++) {
@@ -2831,7 +2834,7 @@ function renderMmr(){
     <p>${verdict}${needWins ? ` Si encadenes unes <b>${needWins} victòries netes</b> (victòries menys derrotes), els LP et tornaran a ser favorables.` : ""}</p>
     <ul class="mmrwhy">
       ${d.off != null ? `<li><b>LP:</b> guanyes <b>+${f(d.W)}</b> i perds <b>−${f(d.L)}</b> de mitjana (últimes ${d.n} partides) → ${d.off >= 0 ? "+" : ""}${Math.round(d.off)} LP respecte del rang.</li>` : ""}
-      ${d.lobN ? `<li><b>Amb qui jugues:</b> la mitjana dels altres jugadors de les teves últimes ${d.lobN} partides en solitari és <b data-noi18n>${esc(mmrRank(d.lobAvg))}</b> (l'última, el ${esc(String(d.lobLast).slice(0, 10))}).</li>` : `<li class="note">A partir d'ara l'app també apunta el rang de la gent de cada partida: com més en tingui, més fina serà l'estimació.</li>`}
+      ${d.lobN ? `<li><b>Amb qui jugues:</b> la mitjana dels altres jugadors de les teves últimes ${d.lobN} partides en solitari és <b data-noi18n>${esc(mmrRank(d.lobAvg))}</b> (l'última, el ${esc(String(d.lobLast).slice(0, 10))}).${d.off != null ? ` Només és orientatiu: quan puges, les últimes partides són d'on venies; el MMR surt dels LP.` : ""}</li>` : ""}
     </ul>
     <p class="note">És una estimació: Riot no ensenya el MMR enlloc.</p></section>
     <section class="card"><h2>Evolució</h2>${mmrChart(d.hist) || `<p class="note">Calen més partides amb LP apuntats.</p>`}</section>
