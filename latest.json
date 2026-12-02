@@ -1,7 +1,7 @@
 {
- "version": "3.0.5",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.5.exe",
- "size": 10443264,
- "sha256": "189fd0d11bba218a4f477b9457ce43d5f50ed7d10fd6fc23f2ca8c4d56b604bc",
- "notes": "- Lore: fletxes a cada costat de la imatge gran per passar a la skin anterior o següent (també amb les fletxes del teclat)\n- El número de skins ja no compta les que no tenen imatge"
+ "version": "3.0.6",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.6.exe",
+ "size": 10475008,
+ "sha256": "07e0ed6b098fa6db890e34c41741cd1ff7ba4dbeffb6fcdb0fd8b661c532edb7",
+ "notes": "- Lore: el vídeo de com es veu la skin al joc s'obre dins de l'app\n- Chromes de cada skin\n- Mapa de Runaterra: clica una regió i veuràs els seus campions; la regió de cada campió també porta al mapa"
 }
