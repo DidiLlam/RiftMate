@@ -1,7 +1,7 @@
 {
- "version": "3.1.0",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.0.exe",
- "size": 10655744,
- "sha256": "8c7a032dcaa4c81b8002e3a8b6d62655dc79a64746dc60098831a0f709e87ed8",
- "notes": "- Música: botó «♪ Música» a dalt, al costat d'Actualitzar (abans era a la cantonada de baix i amb la finestra alta no es veia)"
+ "version": "3.1.1",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.1.exe",
+ "size": 10656768,
+ "sha256": "0dc0f14a82af661f842ea9c2298d482687eae133ecf071b75c178cb31f3a351e",
+ "notes": "- Música: dins la partida segueix sonant més fluix i baixa gairebé del tot quan parla el coach\n- Opció al reproductor: durant la partida més fluix, parar o igual"
 }
