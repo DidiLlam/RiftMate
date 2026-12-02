@@ -1,7 +1,7 @@
 {
- "version": "3.0.8",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.8.exe",
- "size": 10652672,
- "sha256": "41392e491152736522a84dd4979d0589e6a305ae8243e3736152a3a90288ad99",
- "notes": "- Música: les cançons dels Mundials (2014-2026) sonen amb l'app oberta; botó ♪ a baix a l'esquerra per triar, passar o pausar\n- Es paren soles durant les partides perquè sentis el coach, i tornen després"
+ "version": "3.0.9",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.9.exe",
+ "size": 10655744,
+ "sha256": "8034e16f7aea0a4e167df5d4d5977dd3e625f26834885ac096f67ba5dd8e6235",
+ "notes": "- Música: el botó ♪ surt de seguida (abans no sortia fins que trobava les cançons)\n- Si YouTube no dona les cançons, les busca la IA"
 }
