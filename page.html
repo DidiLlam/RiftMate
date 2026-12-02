@@ -483,7 +483,7 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 .loregrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;max-height:300px;overflow:auto;margin-top:10px;padding-right:4px}
 .loregrid .lch{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:1px solid transparent;border-radius:10px;padding:5px 2px;cursor:pointer;color:var(--muted);font-size:.7rem}
 .loregrid .lch img{width:48px;height:48px;border-radius:9px}.loregrid .lch span{max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.loregrid .lch:hover,.loregrid .lch.on{border-color:var(--accent);color:var(--fg)}
-.lore .lban{height:240px;margin:-16px -16px 14px;border-radius:12px 12px 0 0;background-size:cover;background-position:center 20%;display:flex;align-items:flex-end;position:relative}
+.lore .lban{height:340px;margin:-16px -16px 14px;border-radius:12px 12px 0 0;background-size:cover;background-position:center 20%;display:flex;align-items:flex-end;position:relative}
 .lore .lban::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--panel) 2%,transparent 70%);border-radius:inherit}
 .lore .lban>div{position:relative;padding:0 18px 6px}.lore .lban h2{font-size:2rem;margin:0;color:var(--fg);text-transform:none;letter-spacing:0}.lore .lban p{margin:0;color:var(--muted);font-style:italic}
 .lore .lmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.lore .lmeta span{font-size:.72rem;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
@@ -494,6 +494,11 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 .llinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.llink{border:1px solid var(--line);border-radius:10px;padding:10px;border-left:3px solid var(--accent)}
 .llink b{margin-left:8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}.llink p{margin:6px 0 0;font-size:.88rem;line-height:1.45}
 .llink.lk-bad{border-left-color:var(--loss)}.llink.lk-bad b{color:var(--loss)}.llink.lk-love{border-left-color:#e86aa6}.llink.lk-love b{color:#e86aa6}.llink.lk-fam{border-left-color:var(--soon)}.llink.lk-fam b{color:var(--soon)}
+.lore .lskn{position:absolute;right:14px;top:12px;z-index:1;background:#000a;color:#fff;font-size:.8rem;padding:3px 10px;border-radius:999px}.lore .lskn:empty{display:none}
+.lskins{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.lsk{flex:none;width:112px;background:none;border:2px solid transparent;border-radius:10px;padding:0;cursor:pointer;color:var(--muted);font-size:.72rem;scroll-snap-align:start;overflow:hidden}
+.lsk img{width:108px;height:196px;object-fit:cover;display:block;border-radius:8px 8px 0 0;background:var(--cool)}.lsk span{display:block;padding:4px 4px 5px;line-height:1.25;min-height:2.5em}
+.lsk:hover{color:var(--fg);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}.lsk.on{border-color:var(--accent);color:var(--fg)}
 </style>
 </head><body>
 <div class="sideart l" id="artL" aria-hidden="true"></div><div class="sideart r" id="artR" aria-hidden="true"></div>
@@ -6931,7 +6936,7 @@ function showTab(r){
   if (v === "G") { (benchData ? Promise.resolve() : loadBench()).then(renderGuides); renderGuides(); }
   if (v === "M") { renderMmr(); Promise.all([loadRank(false), loadHistory()]).then(renderMmr); }
   if (v === "H") loadRank(false);
-  if (v === "L") loreGrid();
+  if (v === "L") { loreGrid(); loreDefault(); }
   if (v === "A") { const g = $("#setTabs button[aria-selected=true]")?.dataset.g; if (g === "app") loadStatus(); }
   if (v === "C") { (histCount < 0 ? loadHistory() : Promise.resolve()).then(() => { renderProgress(); renderWeekFocus(); renderStudy(); renderMacroPlays(); (seasonData ? Promise.resolve() : loadSeason(false)).then(() => { renderPool(); loadBench().then(loadPatch); }); }); renderCoachAna(); loadWhen(); }
 }
@@ -7081,19 +7086,34 @@ function loreGrid(){
   $("#loreGrid").innerHTML = list.map(c => `<button type="button" class="lch${c === loreCur ? " on" : ""}" data-lore="${esc(c)}" title="${esc(displayChamp(c))}"><img src="${ddChampImg(champId(c))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span data-noi18n>${esc(displayChamp(c))}</span></button>`).join("") || `<p class="note">Cap campió amb aquest nom.</p>`;
 }
 $("#loreQ").addEventListener("input", loreGrid);
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-skin]"); if (!b || !loreCur) return;
+  document.querySelectorAll(".lsk.on").forEach(x => x.classList.remove("on")); b.classList.add("on");
+  const ban = $("#loreBan"); if (ban) ban.style.backgroundImage = `url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(champId(loreCur))}_${b.dataset.skin}.jpg')`;
+  const n = $("#loreSkinName"); if (n) n.textContent = b.dataset.skin === "0" ? "" : b.dataset.sname;
+  ban?.scrollIntoView({behavior: "smooth", block: "nearest"});
+});
+// the tab opens on your most played champion, not empty
+function loreDefault(){
+  if (loreCur) return;
+  const n = {}; for (const r of histCache || []) if (r.champion) n[r.champion] = (n[r.champion] || 0) + 1;
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0];
+  loreOpen(loreFind(top) || "LeBlanc", false);
+}
 document.addEventListener("click", e => { const b = e.target.closest("[data-lore]"); if (b) { e.preventDefault(); loreOpen(b.dataset.lore); } });
-async function loreOpen(name){
+async function loreOpen(name, loreScroll = true){
   loreCur = name; loreGrid();
   const el = $("#loreBody"), lang = LANG === "en" ? "en" : LANG === "es" ? "es" : "ca", id = champId(name);
   el.innerHTML = `<section class="card"><p class="note">Llegint la història de ${esc(displayChamp(name))}…</p></section>`;
-  el.scrollIntoView({behavior: "smooth", block: "start"});
+  if (loreScroll) el.scrollIntoView({behavior: "smooth", block: "start"});
   let d; try { d = await (await fetch(`/api/lore?name=${encodeURIComponent(name)}&id=${encodeURIComponent(id)}&lang=${lang}`, {cache: "no-store"})).json(); } catch (e) { d = {error: "l'app no respon"}; }
   if (loreCur !== name) return;
   if (d.error) { el.innerHTML = `<section class="card"><p class="note warn">${esc(d.error)}</p></section>`; return; }
   const chip = n => { const c = loreFind(n); return c ? `<button type="button" class="lrel" data-lore="${esc(c)}"><img src="${ddChampImg(champId(c))}" alt="" onerror="this.style.visibility='hidden'"><span data-noi18n>${esc(displayChamp(c))}</span></button>` : `<span class="lrel" data-noi18n>${esc(n)}</span>`; };
   const meta = [d.faction ? d.faction.replace(/-/g, " ").replace(/^./, c => c.toUpperCase()) : "", ...(d.races || []), ...(d.roles || [])].filter(Boolean);
   el.innerHTML = `<section class="card lore">
-    <div class="lban" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(id)}_0.jpg')"><div><h2 data-noi18n>${esc(d.name)}</h2><p data-noi18n>${esc(d.title)}</p>${meta.length ? `<div class="lmeta" data-noi18n>${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>` : ""}</div></div>
+    <div class="lban" id="loreBan" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(id)}_0.jpg')"><span class="lskn" id="loreSkinName" data-noi18n></span><div><h2 data-noi18n>${esc(d.name)}</h2><p data-noi18n>${esc(d.title)}</p>${meta.length ? `<div class="lmeta" data-noi18n>${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>` : ""}</div></div>
+    ${d.skins?.length > 1 ? `<h3>Skins <span class="note">(${d.skins.length - 1})</span></h3><div class="lskins">${d.skins.map((s, i) => `<button type="button" class="lsk${i ? "" : " on"}" data-skin="${s.num}" data-sname="${esc(s.name)}"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${encodeURIComponent(id)}_${s.num}.jpg" alt="" loading="lazy" onerror="this.closest('.lsk').remove()"><span data-noi18n>${esc(s.name)}</span></button>`).join("")}</div>` : ""}
     ${d.quote ? `<blockquote data-noi18n>«${esc(d.quote)}»${d.quote_by ? `<small>— ${esc(d.quote_by)}</small>` : ""}</blockquote>` : ""}
     <h3>Relacions</h3><div id="loreLinks"><p class="note">Buscant amb qui té lligams (enemics, aliats, amors, família)…</p></div>
     <h3>Història</h3><div class="lbio" data-noi18n>${d.bio.map(t => `<p>${esc(t)}</p>`).join("")}</div>

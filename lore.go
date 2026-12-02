@@ -22,20 +22,26 @@ type loreRel struct {
 	Title string `json:"title,omitempty"`
 }
 
+type loreSkin struct {
+	Num  int    `json:"num"`
+	Name string `json:"name"`
+}
+
 type loreInfo struct {
-	Name    string    `json:"name"`
-	Title   string    `json:"title"`
-	Quote   string    `json:"quote,omitempty"`
-	QuoteBy string    `json:"quote_by,omitempty"`
-	Faction string    `json:"faction,omitempty"`
-	Races   []string  `json:"races,omitempty"`
-	Roles   []string  `json:"roles,omitempty"`
-	Bio     []string  `json:"bio"` // paragraphs
-	Related []loreRel `json:"related,omitempty"`
-	Source  string    `json:"source"`
-	URL     string    `json:"url,omitempty"`
-	At      int64     `json:"at"`
-	Error   string    `json:"error,omitempty"`
+	Name    string     `json:"name"`
+	Title   string     `json:"title"`
+	Quote   string     `json:"quote,omitempty"`
+	QuoteBy string     `json:"quote_by,omitempty"`
+	Faction string     `json:"faction,omitempty"`
+	Races   []string   `json:"races,omitempty"`
+	Roles   []string   `json:"roles,omitempty"`
+	Bio     []string   `json:"bio"` // paragraphs
+	Related []loreRel  `json:"related,omitempty"`
+	Skins   []loreSkin `json:"skins,omitempty"`
+	Source  string     `json:"source"`
+	URL     string     `json:"url,omitempty"`
+	At      int64      `json:"at"`
+	Error   string     `json:"error,omitempty"`
 }
 
 type loreLink struct {
@@ -180,13 +186,24 @@ func loreDD(id, loc string) (*loreInfo, error) {
 			Title string   `json:"title"`
 			Lore  string   `json:"lore"`
 			Tags  []string `json:"tags"`
+			Skins []struct {
+				Num  int    `json:"num"`
+				Name string `json:"name"`
+			} `json:"skins"`
 		} `json:"data"`
 	}
 	if err := ddGet(fmt.Sprintf("/cdn/%s/data/%s/champion/%s.json", vs[0], loc, id), &d); err != nil {
 		return nil, err
 	}
 	for _, c := range d.Data {
-		return &loreInfo{Name: c.Name, Title: c.Title, Bio: loreText(c.Lore), Roles: c.Tags, Source: "ddragon"}, nil
+		li := &loreInfo{Name: c.Name, Title: c.Title, Bio: loreText(c.Lore), Roles: c.Tags, Source: "ddragon"}
+		for _, k := range c.Skins {
+			if k.Name == "default" {
+				k.Name = c.Name
+			}
+			li.Skins = append(li.Skins, loreSkin{Num: k.Num, Name: k.Name})
+		}
+		return li, nil
 	}
 	return nil, fmt.Errorf("no trobat")
 }
@@ -209,7 +226,7 @@ func loreHandler(w http.ResponseWriter, r *http.Request) {
 	if b, err := os.ReadFile(file); err == nil && json.Unmarshal(b, &cached) == nil && len(cached.Bio) > 0 {
 		// the official story barely changes: a month; the short fallback, a day (the Universe site may answer later)
 		age := time.Since(time.Unix(cached.At, 0))
-		if (cached.Source == "universe" && age < 30*24*time.Hour) || age < 24*time.Hour {
+		if ((cached.Source == "universe" && age < 30*24*time.Hour) || age < 24*time.Hour) && len(cached.Skins) > 0 {
 			reply(cached)
 			return
 		}
@@ -219,6 +236,11 @@ func loreHandler(w http.ResponseWriter, r *http.Request) {
 	for _, s := range loreSlugs(name, id) {
 		if li, err = loreUniverse(s, uloc); err == nil {
 			break
+		}
+	}
+	if li != nil { // the skins come from Data Dragon
+		if dd, err := loreDD(id, dloc); err == nil {
+			li.Skins = dd.Skins
 		}
 	}
 	if li == nil {
