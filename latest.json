@@ -1,7 +1,7 @@
 {
- "version": "3.0.3",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.3.exe",
- "size": 10439680,
- "sha256": "9961cb18b7c54250d089b43f10b172efbe8560d1741286ecaf8770fd352ac94e",
- "notes": "- Lore: galeria de totes les skins del campió (clica'n una i la veus en gran a dalt)\n- La pestanya s'obre amb el teu campió més jugat\n- Imatge de capçalera més gran"
+ "version": "3.0.4",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.4.exe",
+ "size": 10441728,
+ "sha256": "12d80c2d6252f1d2db0ece46d226897674b3f1e8e15545af3a5491458e0de496",
+ "notes": "- Lore: botó «Com es veu al joc» que obre els vídeos de YouTube de la skin triada"
 }
