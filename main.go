@@ -33,7 +33,7 @@ var runeterraJPG []byte // the official map of Runeterra, for the Lore tab
 const (
 	appName = "RiftMate"
 	oldName = "LoL Temporitzador" // name of the first versions (data is migrated)
-	version = "3.0.7"
+	version = "3.0.8"
 	port    = 8765
 	liveURL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 )
@@ -589,6 +589,7 @@ func serve(ln net.Listener) {
 	mux.HandleFunc("/api/lore/links", loreLinksHandler)
 	mux.HandleFunc("/api/lore/skinvid", loreSkinVidHandler)
 	mux.HandleFunc("/api/lore/factions", loreFactionsHandler)
+	mux.HandleFunc("/api/worlds", worldsHandler)
 	mux.HandleFunc("/api/hotkeys", hotkeysHandler(send))
 	mux.HandleFunc("/api/mobile", mobileHandler(send))
 	mux.HandleFunc("/api/mirror", mirrorHandler)

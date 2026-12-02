@@ -519,6 +519,20 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 .lvp{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center}.lvp iframe{width:100%;height:100%;border:0}.lvt{color:#ddd;font-size:.85rem;margin:8px 2px 0}
 .lvx{position:absolute;top:-40px;right:0;background:#fff2;border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:1.1rem;cursor:pointer}.lvx:hover{background:#fff4}
 .lore button.lyt{border:0;cursor:pointer}
+#wm{position:fixed;left:16px;bottom:16px;z-index:900;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#wm .wmbtn{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:1.3rem;cursor:pointer;box-shadow:0 4px 14px #0006}
+#wm .wmbtn.on{border-color:#c8962a;color:#e9b44c;box-shadow:0 0 14px #e9b44c55}
+#wm .wmp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 8px 30px #0008;width:260px;position:absolute;bottom:56px;left:0;transform:translateX(-120%);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+#wm.open .wmp{transform:none;opacity:1;pointer-events:auto}
+#wm .wmv{width:240px;height:135px;border-radius:8px;overflow:hidden;background:#000}#wm .wmv iframe{width:240px;height:135px;display:block}
+#wm .wmt{margin:8px 2px 6px}#wm .wmt b{display:block;font-size:.95rem}#wm .wmt small{color:var(--muted);font-size:.76rem}
+#wm .wmb{display:flex;align-items:center;gap:6px}#wm .wmb button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);width:34px;height:30px;cursor:pointer}#wm .wmb button.pp{border-color:var(--accent)}
+#wm .wmb input{flex:1;min-width:0;accent-color:var(--accent)}
+#wm .wma{display:flex;gap:6px;align-items:center;font-size:.78rem;color:var(--muted);margin:8px 0 6px}
+#wm .wml{max-height:200px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+#wm .wml button{display:grid;grid-template-columns:38px 1fr;text-align:left;background:none;border:0;border-radius:6px;color:var(--fg);padding:4px 6px;cursor:pointer}
+#wm .wml button span{grid-row:span 2;color:var(--muted);font:.76rem var(--mono);align-self:center}#wm .wml button b{font-size:.82rem}#wm .wml button small{color:var(--muted);font-size:.7rem}
+#wm .wml button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}#wm .wml button.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}#wm .wml button:disabled{opacity:.4;cursor:default}
 </style>
 </head><body>
 <div class="sideart l" id="artL" aria-hidden="true"></div><div class="sideart r" id="artR" aria-hidden="true"></div>
@@ -1269,6 +1283,15 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "Següent": ["Siguiente", "Next"],
+  "Anterior": ["Anterior", "Previous"],
+  "Sona en obrir l'app": ["Suena al abrir la app", "Plays when the app opens"],
+  "Cançons dels Mundials": ["Canciones de los Mundiales", "Worlds anthems"],
+  "Carregant les cançons…": ["Cargando las canciones…", "Loading the songs…"],
+  "No he pogut trobar les cançons a YouTube.": ["No he podido encontrar las canciones en YouTube.", "I couldn't find the songs on YouTube."],
+  "Reprodueix / pausa": ["Reproducir / pausa", "Play / pause"],
+  "Volum": ["Volumen", "Volume"],
+  "Mundials {n}": ["Mundiales {n}", "Worlds {n}"],
   "Campions": ["Campeones", "Champions"],
   "Mapa de Runaterra": ["Mapa de Runaterra", "Map of Runeterra"],
   "Clica una regió per veure'n els campions.": ["Haz clic en una región para ver sus campeones.", "Click a region to see its champions."],
@@ -7261,6 +7284,70 @@ document.addEventListener("click", e => {
   const s = e.target.closest("[data-lsub]"); if (s) { loreSub(s.dataset.lsub); return; }
   const g = e.target.closest("[data-region]"); if (g) { loreFac = g.dataset.region; loreSub("map"); $("#loreTop").scrollIntoView({behavior: "smooth", block: "start"}); }
 });
+
+
+// ---------- Music: the Worlds anthems while the app is open (YouTube's player; paused during a game) ----------
+const wm = {songs: [], i: store.get("wmI", 0), vol: store.get("wmVol", 35), auto: store.get("wmAuto", true), player: null, ready: false, playing: false, gamePaused: false, open: false};
+function wmUI(){
+  let el = $("#wm"); if (!el) { el = document.createElement("div"); el.id = "wm"; document.body.append(el); }
+  const s = wm.songs[wm.i];
+  el.className = wm.open ? "open" : "";
+  el.querySelector(".wmp") || (el.innerHTML = `<div class="wmp"><div class="wmv"><div id="wmYT"></div></div>
+    <div class="wmc"><div class="wmt" data-noi18n></div><div class="wmb"><button type="button" data-wm="prev" title="Anterior">⏮</button><button type="button" data-wm="play" class="pp" title="Reprodueix / pausa">▶</button><button type="button" data-wm="next" title="Següent">⏭</button><input type="range" min="0" max="100" id="wmVol" title="Volum"></div>
+    <label class="wma"><input type="checkbox" id="wmAuto"> Sona en obrir l'app</label><div class="wml"></div></div></div><button type="button" class="wmbtn" data-wm="toggle" title="Cançons dels Mundials">♪</button>`);
+  el.querySelector(".wmt").innerHTML = s ? `<b>${esc(s.title)}</b><small>Mundials ${s.year} · ${esc(s.artist)}</small>` : `<small>Carregant les cançons…</small>`;
+  el.querySelector(".pp").textContent = wm.playing ? "⏸" : "▶";
+  el.querySelector(".wmbtn").classList.toggle("on", wm.playing);
+  $("#wmVol").value = wm.vol; $("#wmAuto").checked = wm.auto;
+  el.querySelector(".wml").innerHTML = wm.songs.map((x, i) => `<button type="button" data-wmi="${i}" class="${i === wm.i ? "on" : ""}"${x.id ? "" : " disabled"}><span>${x.year}</span><b data-noi18n>${esc(x.title)}</b><small data-noi18n>${esc(x.artist)}</small></button>`).join("");
+}
+function wmLoadAPI(){
+  return new Promise(res => {
+    if (window.YT?.Player) return res();
+    window.onYouTubeIframeAPIReady = () => res();
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.append(s);
+  });
+}
+async function wmStart(){
+  try { wm.songs = await (await fetch("/api/worlds", {cache: "no-store"})).json(); } catch (e) { wm.songs = []; }
+  if (!wm.songs[wm.i]?.id) wm.i = Math.max(0, wm.songs.findIndex(s => s.id));
+  wmUI();
+  if (!wm.songs.some(s => s.id)) { $("#wm .wmt").innerHTML = `<small>No he pogut trobar les cançons a YouTube.</small>`; return; }
+  await wmLoadAPI();
+  wm.player = new YT.Player("wmYT", {width: 240, height: 135, videoId: wm.songs[wm.i].id,
+    playerVars: {autoplay: 0, rel: 0, playsinline: 1, modestbranding: 1},
+    events: {
+      onReady: () => { wm.ready = true; wm.player.setVolume(wm.vol); if (wm.auto && !game) wm.player.playVideo(); },
+      onStateChange: e => { wm.playing = e.data === YT.PlayerState.PLAYING; if (e.data === YT.PlayerState.ENDED) wmGo(1); wmUI(); },
+      onError: () => wmGo(1),   // a video that can't be played here: the next one
+    }});
+}
+function wmGo(d, abs){
+  const n = wm.songs.length; if (!n) return;
+  let i = abs != null ? abs : wm.i;
+  if (abs == null) { for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (wm.songs[i].id) break; } }
+  if (!wm.songs[i]?.id) return;
+  wm.i = i; store.set("wmI", i);
+  if (wm.ready) wm.player.loadVideoById(wm.songs[i].id);
+  wmUI();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-wm],[data-wmi]"); if (!b) return;
+  if (b.dataset.wmi != null) { wmGo(0, +b.dataset.wmi); return; }
+  const a = b.dataset.wm;
+  if (a === "toggle") { wm.open = !wm.open; wmUI(); }
+  else if (a === "next") wmGo(1); else if (a === "prev") wmGo(-1);
+  else if (a === "play" && wm.ready) { wm.gamePaused = false; wm.playing ? wm.player.pauseVideo() : wm.player.playVideo(); }
+});
+document.addEventListener("input", e => { if (e.target.id === "wmVol") { wm.vol = +e.target.value; store.set("wmVol", wm.vol); if (wm.ready) wm.player.setVolume(wm.vol); } });
+document.addEventListener("change", e => { if (e.target.id === "wmAuto") { wm.auto = e.target.checked; store.set("wmAuto", wm.auto); } });
+// silence during a game (the coach talks), and back after it
+setInterval(() => {
+  if (!wm.ready) return;
+  if (game && wm.playing) { wm.player.pauseVideo(); wm.gamePaused = true; }
+  else if (!game && wm.gamePaused) { wm.gamePaused = false; wm.player.playVideo(); }
+}, 2000);
+if (location.protocol.startsWith("http")) setTimeout(wmStart, 1500);
 
 // ---------- OP.GG profile of a player ----------
 const OPGG_REG = {euw1: "euw", eun1: "eune", na1: "na", kr: "kr", br1: "br", la1: "lan", la2: "las", oc1: "oce", tr1: "tr", ru: "ru", jp1: "jp", ph2: "ph", sg2: "sg", th2: "th", tw2: "tw", vn2: "vn", me1: "me"};

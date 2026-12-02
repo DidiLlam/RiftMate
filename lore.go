@@ -443,19 +443,7 @@ func loreSkinVidHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		return proVid{}, false
 	}
-	var ids []string
-	req, _ := http.NewRequest("GET", ytBase()+"/results?search_query="+url.QueryEscape(query), nil)
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36")
-	req.Header.Set("Accept-Language", "en-US,en;q=0.8")
-	req.AddCookie(&http.Cookie{Name: "SOCS", Value: "CAI"}) // past the EU consent page
-	req.AddCookie(&http.Cookie{Name: "CONSENT", Value: "YES+1"})
-	if resp, err := loreHTTP.Do(req); err == nil {
-		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-		resp.Body.Close()
-		for _, m := range regexp.MustCompile(`"videoId":"([A-Za-z0-9_-]{11})"`).FindAllStringSubmatch(string(b), 20) {
-			ids = append(ids, m[1])
-		}
-	}
+	ids := ytSearch(query)
 	v, ok := try(ids)
 	if !ok {
 		logf("Lore: YouTube no ha donat cap vídeo per a %q (%d resultats); ho provo amb la IA", skin, len(ids))
@@ -533,4 +521,124 @@ func loreFactionsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(map[string]any{"champ": out})
+}
+
+// ---------- The Worlds anthems: the music player of the app ----------
+
+type worldsSong struct {
+	Year   int    `json:"year"`
+	Title  string `json:"title"`
+	Artist string `json:"artist"`
+	ID     string `json:"id,omitempty"`
+	Video  string `json:"video,omitempty"`
+}
+
+var worldsSongs = []worldsSong{
+	{2014, "Warriors", "Imagine Dragons", "", ""},
+	{2015, "Worlds Collide", "Nicki Taylor", "", ""},
+	{2016, "Ignite", "Zedd", "", ""},
+	{2017, "Legends Never Die", "Against The Current", "", ""},
+	{2018, "RISE", "The Glitch Mob, Mako, The Word Alive", "", ""},
+	{2019, "Phoenix", "Cailin Russo, Chrissy Costanza", "", ""},
+	{2020, "Take Over", "Jeremy McKinnon, MAX, Henry", "", ""},
+	{2021, "Burn It All Down", "PVRIS", "", ""},
+	{2022, "STAR WALKIN'", "Lil Nas X", "", ""},
+	{2023, "GODS", "NewJeans", "", ""},
+	{2024, "Heavy Is the Crown", "Linkin Park", "", ""},
+	{2025, "Sacrifice", "G.E.M.", "", ""},
+	{2026, "Know My Name", "True Damage", "", ""},
+}
+
+var worldsMu sync.Mutex
+
+// ytSearch: the video ids of a YouTube search, in order (YouTube's own page; no AI requests)
+func ytSearch(query string) []string {
+	req, _ := http.NewRequest("GET", ytBase()+"/results?search_query="+url.QueryEscape(query), nil)
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+	req.Header.Set("Accept-Language", "en-US,en;q=0.8")
+	req.AddCookie(&http.Cookie{Name: "SOCS", Value: "CAI"}) // past the EU consent page
+	req.AddCookie(&http.Cookie{Name: "CONSENT", Value: "YES+1"})
+	resp, err := loreHTTP.Do(req)
+	if err != nil {
+		return nil
+	}
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	resp.Body.Close()
+	var ids []string
+	seen := map[string]bool{}
+	for _, m := range regexp.MustCompile(`"videoId":"([A-Za-z0-9_-]{11})"`).FindAllStringSubmatch(string(b), 30) {
+		if !seen[m[1]] {
+			seen[m[1]] = true
+			ids = append(ids, m[1])
+		}
+	}
+	return ids
+}
+
+// GET /api/worlds: the anthems with their official video (looked up once on YouTube, checked and kept)
+func worldsHandler(w http.ResponseWriter, r *http.Request) {
+	worldsMu.Lock()
+	defer worldsMu.Unlock()
+	file := filepath.Join(loreDir(), "worlds.json")
+	known := map[int]worldsSong{}
+	if b, err := os.ReadFile(file); err == nil {
+		var old []worldsSong
+		if json.Unmarshal(b, &old) == nil {
+			for _, s := range old {
+				if s.ID != "" {
+					known[s.Year] = s
+				}
+			}
+		}
+	}
+	out := make([]worldsSong, len(worldsSongs))
+	var wg sync.WaitGroup
+	for i, s := range worldsSongs {
+		if k, ok := known[s.Year]; ok && k.Title == s.Title {
+			out[i] = k
+			continue
+		}
+		out[i] = s
+		wg.Add(1)
+		go func(i int, s worldsSong) {
+			defer wg.Done()
+			ids := ytSearch(fmt.Sprintf("%s %s Worlds %d League of Legends official music video", s.Title, s.Artist, s.Year))
+			var first *proVid
+			for n, id := range ids {
+				if n >= 6 {
+					break
+				}
+				v, ok := ytCheck(id, s.Title)
+				if !ok {
+					continue
+				}
+				if strings.EqualFold(v.Author, "League of Legends") { // Riot's own channel first
+					first = &v
+					break
+				}
+				if first == nil {
+					vv := v
+					first = &vv
+				}
+			}
+			if first != nil {
+				out[i].ID, out[i].Video = first.ID, first.Title
+			}
+		}(i, s)
+	}
+	wg.Wait()
+	found := 0
+	for _, s := range out {
+		if s.ID != "" {
+			found++
+		}
+	}
+	if len(known) < found {
+		logf("Música: %d de %d cançons dels Mundials trobades a YouTube", found, len(out))
+	}
+	if b, err := json.Marshal(out); err == nil {
+		os.WriteFile(file, b, 0o644)
+	}
+	w.Header().Set("content-type", "application/json")
+	json.NewEncoder(w).Encode(out)
 }
