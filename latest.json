@@ -1,7 +1,7 @@
 {
- "version": "3.0.4",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.4.exe",
- "size": 10441728,
- "sha256": "12d80c2d6252f1d2db0ece46d226897674b3f1e8e15545af3a5491458e0de496",
- "notes": "- Lore: botó «Com es veu al joc» que obre els vídeos de YouTube de la skin triada"
+ "version": "3.0.5",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.5.exe",
+ "size": 10443264,
+ "sha256": "189fd0d11bba218a4f477b9457ce43d5f50ed7d10fd6fc23f2ca8c4d56b604bc",
+ "notes": "- Lore: fletxes a cada costat de la imatge gran per passar a la skin anterior o següent (també amb les fletxes del teclat)\n- El número de skins ja no compta les que no tenen imatge"
 }
