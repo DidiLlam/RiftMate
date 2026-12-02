@@ -267,7 +267,7 @@ td.good{color:var(--good);font-weight:600} td.bad{color:var(--loss)}
 .voicectl{position:fixed;right:18px;bottom:18px;z-index:65;display:flex;gap:6px;align-items:center;padding:8px 10px;border:1px solid var(--accent);border-radius:14px;background:var(--panel);box-shadow:0 6px 22px rgba(0,0,0,.4)}
 .vcdot{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:vcp 1s infinite alternate}.voicectl.paused .vcdot{animation:none;opacity:.4}
 @keyframes vcp{from{opacity:.35}to{opacity:1}}
-.refall{margin-left:10px;white-space:nowrap}.refall.busy{opacity:.75}.refall.busy::first-letter{display:inline-block}
+.hbtns{display:flex;gap:8px;align-items:center}.hbtns .refall{margin-left:0}.refall{margin-left:10px;white-space:nowrap}.refall.busy{opacity:.75}.refall.busy::first-letter{display:inline-block}
 @media (max-width:640px){.refall span{display:none}}
 .vsl span[data-svc]{cursor:pointer}.vsl span[data-svc]:hover{outline:1px solid var(--accent)}.vsl span.on{outline:2px solid var(--accent)}
 .svg{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.svhead{display:flex;gap:8px;align-items:center;margin-bottom:8px}.svhead .b{margin-left:auto}
@@ -519,11 +519,11 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 .lvp{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center}.lvp iframe{width:100%;height:100%;border:0}.lvt{color:#ddd;font-size:.85rem;margin:8px 2px 0}
 .lvx{position:absolute;top:-40px;right:0;background:#fff2;border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:1.1rem;cursor:pointer}.lvx:hover{background:#fff4}
 .lore button.lyt{border:0;cursor:pointer}
-#wm{position:fixed;left:16px;bottom:16px;z-index:900;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-#wm .wmbtn{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:1.3rem;cursor:pointer;box-shadow:0 4px 14px #0006}
-#wm .wmbtn.on{border-color:#c8962a;color:#e9b44c;box-shadow:0 0 14px #e9b44c55}
-#wm .wmp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 8px 30px #0008;width:260px;position:absolute;bottom:56px;left:0;transform:translateX(-120%);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+#wm{position:fixed;top:64px;right:max(16px,calc((100vw - 1120px) / 2));z-index:900}
+.wmhead.on{border-color:#c8962a;color:#e9b44c;box-shadow:0 0 12px #e9b44c44}
+#wm .wmp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 8px 30px #0008;width:260px;transform:translateY(-10px);opacity:0;pointer-events:none;transition:transform .15s,opacity .15s}
 #wm.open .wmp{transform:none;opacity:1;pointer-events:auto}
+#wm:not(.open) .wmp{position:fixed;left:-9999px}
 #wm .wmv{width:240px;height:135px;border-radius:8px;overflow:hidden;background:#000}#wm .wmv iframe{width:240px;height:135px;display:block}
 #wm .wmt{margin:8px 2px 6px}#wm .wmt b{display:block;font-size:.95rem}#wm .wmt small{color:var(--muted);font-size:.76rem}
 #wm .wmb{display:flex;align-items:center;gap:6px}#wm .wmb button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);width:34px;height:30px;cursor:pointer}#wm .wmb button.pp{border-color:var(--accent)}
@@ -544,7 +544,8 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
     <div class="mechip" id="meChip" hidden><div class="meicon"><img id="meImg" alt="" onerror="this.style.opacity=0"><span class="melvl" id="meLvl"></span></div>
       <div class="mename"><b id="meName" data-noi18n></b><span id="meTag" data-noi18n></span><small class="meview" id="meView" hidden></small></div><span class="mecaret" id="meCaret" hidden>▾</span>
       <div class="memenu" id="meMenu" hidden></div></div>
-    <button class="b refall" id="refAll" type="button" title="Actualitza-ho tot: rang, LP, temporada, historial i informes (si has jugat sense RiftMate obert)">⟳ <span>Actualitzar</span></button>
+    <div class="hbtns"><button class="b refall wmhead" id="wmHead" type="button" data-wm="toggle" title="Cançons dels Mundials">♪ <span>Música</span></button>
+    <button class="b refall" id="refAll" type="button" title="Actualitza-ho tot: rang, LP, temporada, historial i informes (si has jugat sense RiftMate obert)">⟳ <span>Actualitzar</span></button></div>
   </header>
   <div class="whero topbanner" aria-hidden="true"><div><p class="wtitle" data-noi18n>RiftMate</p><p class="wsub">El teu coach de veu</p></div></div>
   <div class="tabs" role="tablist"><button role="tab" id="tabT" aria-selected="true">Temporitzador</button><button role="tab" id="tabR" aria-selected="false">Informes</button><button role="tab" id="tabB" aria-selected="false">Best plays</button><button role="tab" id="tabH" aria-selected="false">Historial</button><button role="tab" id="tabC" aria-selected="false">Coach</button><button role="tab" id="tabG" aria-selected="false">Guies</button><button role="tab" id="tabS" aria-selected="false">Temporada</button><button role="tab" id="tabM" aria-selected="false">MMR</button><button role="tab" id="tabL" aria-selected="false">Lore</button><button role="tab" id="tabA" aria-selected="false">Ajustos</button></div>
@@ -1283,6 +1284,7 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "Música": ["Música", "Music"],
   "Següent": ["Siguiente", "Next"],
   "Anterior": ["Anterior", "Previous"],
   "Sona en obrir l'app": ["Suena al abrir la app", "Plays when the app opens"],
@@ -7295,10 +7297,10 @@ function wmUI(){
   el.className = wm.open ? "open" : "";
   el.querySelector(".wmp") || (el.innerHTML = `<div class="wmp"><div class="wmv"><div id="wmYT"></div></div>
     <div class="wmc"><div class="wmt" data-noi18n></div><div class="wmb"><button type="button" data-wm="prev" title="Anterior">⏮</button><button type="button" data-wm="play" class="pp" title="Reprodueix / pausa">▶</button><button type="button" data-wm="next" title="Següent">⏭</button><input type="range" min="0" max="100" id="wmVol" title="Volum"></div>
-    <label class="wma"><input type="checkbox" id="wmAuto"> Sona en obrir l'app</label><div class="wml"></div></div></div><button type="button" class="wmbtn" data-wm="toggle" title="Cançons dels Mundials">♪</button>`);
+    <label class="wma"><input type="checkbox" id="wmAuto"> Sona en obrir l'app</label><div class="wml"></div></div></div>`);
   el.querySelector(".wmt").innerHTML = s ? `<b>${esc(s.title)}</b><small>Mundials ${s.year} · ${esc(s.artist)}</small>` : `<small>Carregant les cançons…</small>`;
   el.querySelector(".pp").textContent = wm.playing ? "⏸" : "▶";
-  el.querySelector(".wmbtn").classList.toggle("on", wm.playing);
+  $("#wmHead")?.classList.toggle("on", wm.playing);
   $("#wmVol").value = wm.vol; $("#wmAuto").checked = wm.auto;
   el.querySelector(".wml").innerHTML = wm.songs.map((x, i) => `<button type="button" data-wmi="${i}" class="${i === wm.i ? "on" : ""}"${x.id ? "" : " disabled"}><span>${x.year}</span><b data-noi18n>${esc(x.title)}</b><small data-noi18n>${esc(x.artist)}</small></button>`).join("");
 }
@@ -7337,10 +7339,11 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-wm],[data-wmi]"); if (!b) return;
   if (b.dataset.wmi != null) { wmGo(0, +b.dataset.wmi); return; }
   const a = b.dataset.wm;
-  if (a === "toggle") { wm.open = !wm.open; wmUI(); }
+  if (a === "toggle") { wm.open = !wm.open; wmUI(); e.stopPropagation(); }
   else if (a === "next") wmGo(1); else if (a === "prev") wmGo(-1);
   else if (a === "play" && wm.ready) { wm.gamePaused = false; wm.playing ? wm.player.pauseVideo() : wm.player.playVideo(); }
 });
+document.addEventListener("click", e => { if (wm.open && !e.target.closest("#wm,#wmHead")) { wm.open = false; wmUI(); } });
 document.addEventListener("input", e => { if (e.target.id === "wmVol") { wm.vol = +e.target.value; store.set("wmVol", wm.vol); if (wm.ready) wm.player.setVolume(wm.vol); } });
 document.addEventListener("change", e => { if (e.target.id === "wmAuto") { wm.auto = e.target.checked; store.set("wmAuto", wm.auto); } });
 // silence during a game (the coach talks), and back after it
