@@ -27,10 +27,13 @@ var mapPNG []byte
 //go:embed benvinguda.jpg
 var welcomeJPG []byte
 
+//go:embed runeterra.jpg
+var runeterraJPG []byte // the official map of Runeterra, for the Lore tab
+
 const (
 	appName = "RiftMate"
 	oldName = "LoL Temporitzador" // name of the first versions (data is migrated)
-	version = "3.0.6"
+	version = "3.0.7"
 	port    = 8765
 	liveURL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 )
@@ -474,6 +477,11 @@ func serve(ln net.Listener) {
 		w.Header().Set("Cache-Control", "max-age=86400")
 		w.Header().Set("Content-Type", "image/jpeg")
 		w.Write(welcomeJPG)
+	})
+	mux.HandleFunc("/runeterra.jpg", func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Write(runeterraJPG)
 	})
 	mux.HandleFunc("/api/champselect", func(w http.ResponseWriter, req *http.Request) {
 		cs := champSelect()

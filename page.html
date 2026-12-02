@@ -503,9 +503,14 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 .lsk img{width:108px;height:196px;object-fit:cover;display:block;border-radius:8px 8px 0 0;background:var(--cool)}.lsk span{display:block;padding:4px 4px 5px;line-height:1.25;min-height:2.5em}
 .lsk:hover{color:var(--fg);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}.lsk.on{border-color:var(--accent);color:var(--fg)}
 .lsub{display:flex;gap:6px;margin:4px 0 10px}.lsub button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:4px 14px;cursor:pointer;font-weight:600}.lsub button[aria-selected=true]{border-color:var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.lmap{width:100%;height:auto;display:block}.lreg{cursor:pointer}.lreg ellipse,.lreg rect{fill:color-mix(in srgb,var(--rgc) 45%,#0a1620);stroke:var(--rgc);stroke-width:2;transition:fill .15s}
-.lreg:hover ellipse,.lreg:hover rect,.lreg.on ellipse,.lreg.on rect{fill:color-mix(in srgb,var(--rgc) 75%,#0a1620)}.lreg.on ellipse,.lreg.on rect{stroke:#fff;stroke-width:3}
-.lreg text{fill:#fff;font-weight:700;font-size:17px;text-anchor:middle;paint-order:stroke;stroke:#0008;stroke-width:3px;pointer-events:none}.lreg text.ln{font-size:13px;font-weight:600;fill:#ffffffcc}
+.lmap{width:100%;height:auto;display:block;border-radius:12px;background:#0a1118}.lreg{cursor:pointer}
+.lreg .hit{fill:transparent}.lreg .ring{fill:none;stroke:var(--rgc);stroke-width:0;transition:stroke-width .15s,filter .15s}
+.lreg:hover .ring{stroke-width:5;filter:drop-shadow(0 0 10px var(--rgc))}.lreg.on .ring{stroke:#fff;stroke-width:6;filter:drop-shadow(0 0 14px var(--rgc))}
+.lreg .dot{fill:color-mix(in srgb,var(--rgc) 55%,#0b1420);stroke:var(--rgc);stroke-width:3}
+.lreg text{fill:#fff;font-weight:700;font-size:26px;text-anchor:middle;paint-order:stroke;stroke:#000a;stroke-width:5px;pointer-events:none;letter-spacing:.04em}
+.lreg .cnt rect{fill:var(--rgc);stroke:#000a;stroke-width:2}.lreg .cnt text{font-size:17px;fill:#111;stroke:none}
+.lbox rect{fill:color-mix(in srgb,var(--rgc) 35%,#0b1420e0);stroke:var(--rgc);stroke-width:3}.lbox:hover rect{fill:color-mix(in srgb,var(--rgc) 60%,#0b1420)}.lbox.on rect{stroke:#fff;stroke-width:5}
+.lbox text.ln{font-size:18px;fill:#ffffffd0}
 #loreRegion{margin-top:12px}#loreRegion .loregrid{max-height:none}
 .lore .lfac{font-size:.72rem;padding:1px 10px;border-radius:999px;border:1px solid var(--rgc);color:#fff;background:color-mix(in srgb,var(--rgc) 35%,transparent);cursor:pointer;font-weight:700}
 .lchr{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}.lchr figure{margin:0;flex:none;width:120px;text-align:center}.lchr img{width:120px;height:120px;object-fit:contain;background:radial-gradient(circle,#ffffff14,transparent 70%);border-radius:10px}
@@ -7199,21 +7204,23 @@ document.addEventListener("click", async e => {
   m.querySelector(".lvt").textContent = `${v.title}${v.author ? " · " + v.author : ""}`;
 });
 // the regions: name, colour and where they sit on the map (a sketch of Runeterra, not to scale)
+// p: the region's emblem on the official map (runeterra.jpg, 1875×916); the Void has none (it's in Icathia, south-east
+// of Shurima) and Bandle City and the unaffiliated have no place on it: boxes in the sea
 const LORE_REGIONS = {
-  freljord: {n: "Freljord", c: "#8fc6e8", e: [[300, 95, 210, 62, -6], [170, 130, 90, 40, 10]]},
-  demacia: {n: "Demacia", c: "#d8c58a", e: [[180, 265, 95, 62, 0]]},
-  noxus: {n: "Noxus", c: "#c0483c", e: [[445, 255, 125, 70, -8]]},
-  ionia: {n: "Jònia", c: "#d98ab0", e: [[845, 200, 80, 72, 12], [905, 300, 30, 22, 0]]},
-  piltover: {n: "Piltover", c: "#d9a441", e: [[505, 362, 46, 24, 0]]},
-  zaun: {n: "Zaun", c: "#5fae6a", e: [[505, 415, 46, 24, 0]]},
-  bilgewater: {n: "Bilgewater", c: "#3f8fa3", e: [[800, 420, 52, 32, -10], [856, 446, 20, 14, 0]]},
-  "shadow-isles": {n: "Illes de l'Ombra", c: "#3fbfa6", e: [[915, 520, 52, 34, 8]]},
-  targon: {n: "Targon", c: "#8a7ed6", e: [[205, 455, 70, 58, 0]]},
-  shurima: {n: "Shurima", c: "#e0b35a", e: [[455, 510, 165, 70, 0]]},
-  ixtal: {n: "Ixtal", c: "#4caf7a", e: [[690, 470, 52, 38, 0]]},
-  void: {n: "El Buit", c: "#9b59b6", e: [[690, 565, 62, 30, 0]]},
-  "bandle-city": {n: "Ciutat de Bandle", c: "#f0d36a", box: [30, 560]},
-  runeterra: {n: "Sense regió", c: "#9aa5a8", box: [230, 560]},
+  freljord: {n: "Freljord", c: "#8fc6e8", p: [532, 137]},
+  demacia: {n: "Demacia", c: "#d8c58a", p: [472, 321]},
+  noxus: {n: "Noxus", c: "#e0574a", p: [828, 233]},
+  ionia: {n: "Jònia", c: "#e48ab8", p: [1279, 182]},
+  piltover: {n: "Piltover", c: "#e0aa45", p: [990, 437]},
+  zaun: {n: "Zaun", c: "#6cc47a", p: [990, 497], bl: true},
+  bilgewater: {n: "Bilgewater", c: "#4fb0c6", p: [1301, 529]},
+  "shadow-isles": {n: "Illes de l'Ombra", c: "#45d1b5", p: [1408, 703]},
+  targon: {n: "Targon", c: "#9d90ee", p: [629, 694]},
+  shurima: {n: "Shurima", c: "#e9bd62", p: [884, 675]},
+  ixtal: {n: "Ixtal", c: "#5cc78a", p: [1068, 655]},
+  void: {n: "El Buit", c: "#b06ad4", p: [1080, 835], label: true},
+  "bandle-city": {n: "Ciutat de Bandle", c: "#f0d36a", box: [36, 812]},
+  runeterra: {n: "Sense regió", c: "#b5c0c3", box: [286, 812]},
 };
 const LORE_FAC_ALIAS = {"mount-targon": "targon", "the-void": "void", unaffiliated: "runeterra", bandle: "bandle-city", "bandlecity": "bandle-city", shadowisles: "shadow-isles"};
 // used when Riot's site doesn't answer: the region of each champion in the official lore
@@ -7231,14 +7238,13 @@ async function loreLoadFactions(){
 async function loreMap(){
   await loreLoadFactions();
   const by = {}; for (const c of CHAMPS) (by[loreRegionOf(c)] ||= []).push(c);
-  const ell = ([x, y, rx, ry, rot]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})"/>`;
   const regs = Object.entries(LORE_REGIONS).map(([k, r]) => {
     const n = (by[k] || []).length, on = k === loreFac ? " on" : "";
-    if (r.box) return `<g class="lreg${on}" data-region="${k}" style="--rgc:${r.c}"><rect x="${r.box[0]}" y="${r.box[1]}" width="180" height="44" rx="10"/><text x="${r.box[0] + 90}" y="${r.box[1] + 21}">${esc(r.n)}</text><text class="ln" x="${r.box[0] + 90}" y="${r.box[1] + 37}">${n}</text></g>`;
-    const [x, y] = r.e[0];
-    return `<g class="lreg${on}" data-region="${k}" style="--rgc:${r.c}">${r.e.map(ell).join("")}<text x="${x}" y="${y - 2}">${esc(r.n)}</text><text class="ln" x="${x}" y="${y + 16}">${n}</text></g>`;
+    if (r.box) return `<g class="lreg lbox${on}" data-region="${k}" style="--rgc:${r.c}"><title>${esc(r.n)}</title><rect x="${r.box[0]}" y="${r.box[1]}" width="230" height="64" rx="14"/><text x="${r.box[0] + 115}" y="${r.box[1] + 30}">${esc(r.n)}</text><text class="ln" x="${r.box[0] + 115}" y="${r.box[1] + 52}">${n}</text></g>`;
+    const [x, y] = r.p;
+    return `<g class="lreg${on}" data-region="${k}" style="--rgc:${r.c}"><title>${esc(r.n)} · ${n}</title><circle class="hit" cx="${x}" cy="${y + 18}" r="62"/><circle class="ring" cx="${x}" cy="${y}" r="33"/>${r.label ? `<circle class="dot" cx="${x}" cy="${y}" r="26"/><text x="${x}" y="${y + 62}">${esc(r.n)}</text>` : ""}${((w, bx, by) => `<g class="cnt"><rect x="${bx}" y="${by}" width="${w}" height="26" rx="13"/><text x="${bx + w / 2}" y="${by + 19}">${n}</text></g>`)(n > 9 ? 40 : 32, r.bl ? x - 22 - (n > 9 ? 40 : 32) : x + 22, r.bl ? y + 14 : y - 46)}</g>`;
   }).join("");
-  $("#loreMap").innerHTML = `<svg viewBox="0 0 1000 620" class="lmap" role="img" aria-label="Mapa de Runaterra"><defs><radialGradient id="lsea" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#16324a"/><stop offset="1" stop-color="#0a1620"/></radialGradient></defs><rect width="1000" height="620" rx="14" fill="url(#lsea)"/>${regs}</svg>`;
+  $("#loreMap").innerHTML = `<svg viewBox="0 0 1875 916" class="lmap" role="img" aria-label="Mapa de Runaterra"><image href="/runeterra.jpg" width="1875" height="916"/>${regs}</svg>`;
   loreRegionList(by);
 }
 function loreRegionList(by){
