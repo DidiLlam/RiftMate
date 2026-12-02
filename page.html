@@ -480,6 +480,20 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .laneplan .lpname{display:inline-block;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid currentColor;margin-bottom:4px}
 .lp-iniciacio{color:#f0a04b}.lp-desgast{color:#6cb6ff}.lp-aguantar{color:#7ee0a8}.lp-roam{color:#d9b8ff}
+.loregrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;max-height:300px;overflow:auto;margin-top:10px;padding-right:4px}
+.loregrid .lch{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:1px solid transparent;border-radius:10px;padding:5px 2px;cursor:pointer;color:var(--muted);font-size:.7rem}
+.loregrid .lch img{width:48px;height:48px;border-radius:9px}.loregrid .lch span{max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.loregrid .lch:hover,.loregrid .lch.on{border-color:var(--accent);color:var(--fg)}
+.lore .lban{height:240px;margin:-16px -16px 14px;border-radius:12px 12px 0 0;background-size:cover;background-position:center 20%;display:flex;align-items:flex-end;position:relative}
+.lore .lban::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--panel) 2%,transparent 70%);border-radius:inherit}
+.lore .lban>div{position:relative;padding:0 18px 6px}.lore .lban h2{font-size:2rem;margin:0;color:var(--fg);text-transform:none;letter-spacing:0}.lore .lban p{margin:0;color:var(--muted);font-style:italic}
+.lore .lmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.lore .lmeta span{font-size:.72rem;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.lore blockquote{margin:8px 0 14px;padding:8px 14px;border-left:3px solid var(--accent);font-style:italic}.lore blockquote small{display:block;color:var(--muted);font-style:normal;margin-top:4px}
+.lore .lbio p{line-height:1.6;margin:0 0 10px}
+.lrels{display:flex;gap:6px;flex-wrap:wrap}.lrel{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;color:var(--fg);cursor:pointer;font-size:.82rem}
+.lrel img{width:24px;height:24px;border-radius:50%}span.lrel{padding:3px 10px;cursor:default}button.lrel:hover{border-color:var(--accent)}
+.llinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.llink{border:1px solid var(--line);border-radius:10px;padding:10px;border-left:3px solid var(--accent)}
+.llink b{margin-left:8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}.llink p{margin:6px 0 0;font-size:.88rem;line-height:1.45}
+.llink.lk-bad{border-left-color:var(--loss)}.llink.lk-bad b{color:var(--loss)}.llink.lk-love{border-left-color:#e86aa6}.llink.lk-love b{color:#e86aa6}.llink.lk-fam{border-left-color:var(--soon)}.llink.lk-fam b{color:var(--soon)}
 </style>
 </head><body>
 <div class="sideart l" id="artL" aria-hidden="true"></div><div class="sideart r" id="artR" aria-hidden="true"></div>
@@ -494,7 +508,7 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
     <button class="b refall" id="refAll" type="button" title="Actualitza-ho tot: rang, LP, temporada, historial i informes (si has jugat sense RiftMate obert)">⟳ <span>Actualitzar</span></button>
   </header>
   <div class="whero topbanner" aria-hidden="true"><div><p class="wtitle" data-noi18n>RiftMate</p><p class="wsub">El teu coach de veu</p></div></div>
-  <div class="tabs" role="tablist"><button role="tab" id="tabT" aria-selected="true">Temporitzador</button><button role="tab" id="tabR" aria-selected="false">Informes</button><button role="tab" id="tabB" aria-selected="false">Best plays</button><button role="tab" id="tabH" aria-selected="false">Historial</button><button role="tab" id="tabC" aria-selected="false">Coach</button><button role="tab" id="tabG" aria-selected="false">Guies</button><button role="tab" id="tabS" aria-selected="false">Temporada</button><button role="tab" id="tabM" aria-selected="false">MMR</button><button role="tab" id="tabA" aria-selected="false">Ajustos</button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tabT" aria-selected="true">Temporitzador</button><button role="tab" id="tabR" aria-selected="false">Informes</button><button role="tab" id="tabB" aria-selected="false">Best plays</button><button role="tab" id="tabH" aria-selected="false">Historial</button><button role="tab" id="tabC" aria-selected="false">Coach</button><button role="tab" id="tabG" aria-selected="false">Guies</button><button role="tab" id="tabS" aria-selected="false">Temporada</button><button role="tab" id="tabM" aria-selected="false">MMR</button><button role="tab" id="tabL" aria-selected="false">Lore</button><button role="tab" id="tabA" aria-selected="false">Ajustos</button></div>
   <div class="updbar" id="updBar" hidden></div>
   <div class="session" id="session" hidden></div>
   <section class="card acctask" id="acctAsk" hidden></section>
@@ -712,6 +726,11 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
     </section>
   </div>
   <div class="view" id="viewM" hidden><div id="mmrBody"></div></div>
+  <div class="view" id="viewL" hidden>
+    <div id="loreTop" class="card"><h2>Lore dels campions</h2><div class="row2"><input type="search" id="loreQ" placeholder="Busca un campió" style="flex:1;min-width:10em"></div>
+      <div id="loreGrid" class="loregrid"></div></div>
+    <div id="loreBody"></div>
+  </div>
   <div class="view" id="viewG" hidden><div id="guideBody"><p class="note">Carregant…</p></div></div>
   <div class="view" id="viewS" hidden>
     <section class="card rankcard" id="rankCard" hidden></section>
@@ -1223,6 +1242,15 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "Lore": ["Lore", "Lore"],
+  "Lore dels campions": ["Lore de los campeones", "Champion lore"],
+  "Busca un campió": ["Busca un campeón", "Search a champion"],
+  "Relacions": ["Relaciones", "Relationships"],
+  "Història": ["Historia", "Story"],
+  "Campions relacionats a la web de Riot": ["Campeones relacionados en la web de Riot", "Related champions on Riot's site"],
+  "Resum de la IA a partir del lore oficial; pot tenir errors.": ["Resumen de la IA a partir del lore oficial; puede tener errores.", "AI summary of the official lore; it may have mistakes."],
+  "Buscant amb qui té lligams (enemics, aliats, amors, família)…": ["Buscando con quién tiene vínculos (enemigos, aliados, amores, familia)…", "Looking up their ties (enemies, allies, loves, family)…"],
+  "Cap campió amb aquest nom.": ["Ningún campeón con ese nombre.", "No champion with that name."],
   "Bon farm": ["Buen farmeo", "CS master"],
   "Compartir": ["Compartir", "Share"], "Carpeta": ["Carpeta", "Folder"],
   "vídeo copiat: obre el xat a WhatsApp o Discord i enganxa'l amb Ctrl+V": ["vídeo copiado: abre el chat en WhatsApp o Discord y pégalo con Ctrl+V", "video copied: open the chat in WhatsApp or Discord and paste it with Ctrl+V"],
@@ -6895,7 +6923,7 @@ setInterval(() => { if (!$("#viewA").hidden) loadStatus(); }, 5000);
 function showTab(r){
   const v = r === true ? "R" : r === false ? "T" : r;
   if (v !== "G") comboStop();
-  for (const k of ["T", "R", "B", "H", "C", "G", "S", "M", "A"]) { $(`#view${k}`).hidden = v !== k; $(`#tab${k}`).setAttribute("aria-selected", v === k); }
+  for (const k of ["T", "R", "B", "H", "C", "G", "S", "M", "L", "A"]) { $(`#view${k}`).hidden = v !== k; $(`#tab${k}`).setAttribute("aria-selected", v === k); }
   if (v === "R") loadHistory();
   if (v === "S") { loadRank(false); loadSeason(false); loadHistory(); }
   if (v === "H" && !mhLoaded) loadMatches(true);
@@ -6903,10 +6931,11 @@ function showTab(r){
   if (v === "G") { (benchData ? Promise.resolve() : loadBench()).then(renderGuides); renderGuides(); }
   if (v === "M") { renderMmr(); Promise.all([loadRank(false), loadHistory()]).then(renderMmr); }
   if (v === "H") loadRank(false);
+  if (v === "L") loreGrid();
   if (v === "A") { const g = $("#setTabs button[aria-selected=true]")?.dataset.g; if (g === "app") loadStatus(); }
   if (v === "C") { (histCount < 0 ? loadHistory() : Promise.resolve()).then(() => { renderProgress(); renderWeekFocus(); renderStudy(); renderMacroPlays(); (seasonData ? Promise.resolve() : loadSeason(false)).then(() => { renderPool(); loadBench().then(loadPatch); }); }); renderCoachAna(); loadWhen(); }
 }
-$("#tabT").addEventListener("click", () => showTab("T")); $("#tabR").addEventListener("click", () => showTab("R")); $("#tabS").addEventListener("click", () => showTab("S")); $("#tabA").addEventListener("click", () => showTab("A")); $("#tabH").addEventListener("click", () => showTab("H")); $("#tabC").addEventListener("click", () => showTab("C")); $("#tabM").addEventListener("click", () => showTab("M")); $("#tabG").addEventListener("click", () => showTab("G")); $("#tabB").addEventListener("click", () => showTab("B"));
+$("#tabT").addEventListener("click", () => showTab("T")); $("#tabR").addEventListener("click", () => showTab("R")); $("#tabS").addEventListener("click", () => showTab("S")); $("#tabA").addEventListener("click", () => showTab("A")); $("#tabH").addEventListener("click", () => showTab("H")); $("#tabC").addEventListener("click", () => showTab("C")); $("#tabM").addEventListener("click", () => showTab("M")); $("#tabG").addEventListener("click", () => showTab("G")); $("#tabB").addEventListener("click", () => showTab("B")); $("#tabL").addEventListener("click", () => showTab("L"));
 const esc = x => String(x ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mm = t => fmtClock(t);
 const dash = v => v === null || v === undefined ? "—" : v;
@@ -7040,6 +7069,44 @@ function reportCompare(r){
     <p class="note">Dades oficials de Riot. En verd, on vas per davant.</p></section>`;
 }
 
+
+
+// ---------- Lore tab: every champion's official story and who they are tied to ----------
+let loreCur = null;
+const loreKey = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const loreFind = s => { const k = loreKey(s); return CHAMPS.find(c => loreKey(c) === k || loreKey(champId(c)) === k) || (k === "nunu" ? "Nunu & Willump" : k === "monkeyking" ? "Wukong" : null); };
+const LORE_KIND = {enemic: "lk-bad", enemigo: "lk-bad", enemy: "lk-bad", rival: "lk-bad", amor: "lk-love", love: "lk-love", família: "lk-fam", familia: "lk-fam", family: "lk-fam"};
+function loreGrid(){
+  const q = loreKey($("#loreQ").value), list = CHAMPS.slice().sort().filter(c => !q || loreKey(c).includes(q));
+  $("#loreGrid").innerHTML = list.map(c => `<button type="button" class="lch${c === loreCur ? " on" : ""}" data-lore="${esc(c)}" title="${esc(displayChamp(c))}"><img src="${ddChampImg(champId(c))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span data-noi18n>${esc(displayChamp(c))}</span></button>`).join("") || `<p class="note">Cap campió amb aquest nom.</p>`;
+}
+$("#loreQ").addEventListener("input", loreGrid);
+document.addEventListener("click", e => { const b = e.target.closest("[data-lore]"); if (b) { e.preventDefault(); loreOpen(b.dataset.lore); } });
+async function loreOpen(name){
+  loreCur = name; loreGrid();
+  const el = $("#loreBody"), lang = LANG === "en" ? "en" : LANG === "es" ? "es" : "ca", id = champId(name);
+  el.innerHTML = `<section class="card"><p class="note">Llegint la història de ${esc(displayChamp(name))}…</p></section>`;
+  el.scrollIntoView({behavior: "smooth", block: "start"});
+  let d; try { d = await (await fetch(`/api/lore?name=${encodeURIComponent(name)}&id=${encodeURIComponent(id)}&lang=${lang}`, {cache: "no-store"})).json(); } catch (e) { d = {error: "l'app no respon"}; }
+  if (loreCur !== name) return;
+  if (d.error) { el.innerHTML = `<section class="card"><p class="note warn">${esc(d.error)}</p></section>`; return; }
+  const chip = n => { const c = loreFind(n); return c ? `<button type="button" class="lrel" data-lore="${esc(c)}"><img src="${ddChampImg(champId(c))}" alt="" onerror="this.style.visibility='hidden'"><span data-noi18n>${esc(displayChamp(c))}</span></button>` : `<span class="lrel" data-noi18n>${esc(n)}</span>`; };
+  const meta = [d.faction ? d.faction.replace(/-/g, " ").replace(/^./, c => c.toUpperCase()) : "", ...(d.races || []), ...(d.roles || [])].filter(Boolean);
+  el.innerHTML = `<section class="card lore">
+    <div class="lban" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(id)}_0.jpg')"><div><h2 data-noi18n>${esc(d.name)}</h2><p data-noi18n>${esc(d.title)}</p>${meta.length ? `<div class="lmeta" data-noi18n>${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>` : ""}</div></div>
+    ${d.quote ? `<blockquote data-noi18n>«${esc(d.quote)}»${d.quote_by ? `<small>— ${esc(d.quote_by)}</small>` : ""}</blockquote>` : ""}
+    <h3>Relacions</h3><div id="loreLinks"><p class="note">Buscant amb qui té lligams (enemics, aliats, amors, família)…</p></div>
+    <h3>Història</h3><div class="lbio" data-noi18n>${d.bio.map(t => `<p>${esc(t)}</p>`).join("")}</div>
+    ${d.related?.length ? `<h3>Campions relacionats a la web de Riot</h3><div class="lrels">${d.related.map(r => chip(r.name)).join("")}</div>` : ""}
+    <p class="note">${d.source === "universe" ? `Història oficial de Riot (Universe)${lang === "ca" ? ", en castellà: Riot no la publica en català" : ""}.${d.url ? ` <a href="${esc(d.url)}" target="_blank" rel="noopener">Obre-la a la web de Riot</a>` : ""}` : `Biografia curta oficial de Riot (Data Dragon): la web d'Universe no ha respost.`}</p></section>`;
+  i18nAll?.();
+  let k; try { k = await (await fetch(`/api/lore/links?name=${encodeURIComponent(d.name || name)}&lang=${lang}&related=${encodeURIComponent((d.related || []).map(r => r.name).join(", "))}`, {cache: "no-store"})).json(); } catch (e) { k = {error: "l'app no respon"}; }
+  if (loreCur !== name) return;
+  const box = $("#loreLinks"); if (!box) return;
+  if (k.error === "busy") { setTimeout(() => loreCur === name && loreOpen(name), 6000); return; }
+  if (k.error) { box.innerHTML = `<p class="note warn">${esc(k.error)}</p>`; return; }
+  box.innerHTML = `<div class="llinks">${k.links.map(l => `<div class="llink ${LORE_KIND[(l.kind || "").toLowerCase()] || ""}">${chip(l.champ)}<b data-noi18n>${esc(l.kind)}</b><p data-noi18n>${esc(l.text)}</p></div>`).join("")}</div><p class="note">Resum de la IA a partir del lore oficial; pot tenir errors.</p>`;
+}
 
 // ---------- OP.GG profile of a player ----------
 const OPGG_REG = {euw1: "euw", eun1: "eune", na1: "na", kr: "kr", br1: "br", la1: "lan", la2: "las", oc1: "oce", tr1: "tr", ru: "ru", jp1: "jp", ph2: "ph", sg2: "sg", th2: "th", tw2: "tw", vn2: "vn", me1: "me"};

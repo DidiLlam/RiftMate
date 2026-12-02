@@ -30,7 +30,7 @@ var welcomeJPG []byte
 const (
 	appName = "RiftMate"
 	oldName = "LoL Temporitzador" // name of the first versions (data is migrated)
-	version = "3.0.1"
+	version = "3.0.2"
 	port    = 8765
 	liveURL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 )
@@ -577,6 +577,8 @@ func serve(ln net.Listener) {
 	mux.HandleFunc("/api/replaywatch", replayWatchHandler(send))
 	mux.HandleFunc("/api/friends", friendsHandler(send))
 	mux.HandleFunc("/api/ddimg", ddImgHandler)
+	mux.HandleFunc("/api/lore", loreHandler)
+	mux.HandleFunc("/api/lore/links", loreLinksHandler)
 	mux.HandleFunc("/api/hotkeys", hotkeysHandler(send))
 	mux.HandleFunc("/api/mobile", mobileHandler(send))
 	mux.HandleFunc("/api/mirror", mirrorHandler)
