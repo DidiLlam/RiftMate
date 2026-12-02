@@ -6343,7 +6343,14 @@ function renderSession(h, fresh){
   const day = all.filter(r => !from || r.date > from);
   const box = $("#session");
   const resetToday = from.startsWith(today());
-  if (!all.length && !resetToday) { const wa = warmupAdvice(); if (wa) { box.className = "session"; box.innerHTML = `<span>${esc(wa)}</span>`; box.hidden = false; } else box.hidden = true; return; }
+  if (!all.length && !resetToday) {
+    // no games today: the advice before playing, and still the share menu (your last games with a champion)
+    const wa = warmupAdvice(), anySolo = acctGames(h).some(r => !r.error && r.result && r.lp?.queue === "RANKED_SOLO_5x5");
+    shareDay = null;
+    if (!wa && !anySolo) { box.hidden = true; return; }
+    box.className = "session"; box.innerHTML = `<span>${wa ? esc(wa) : "Avui encara no has jugat."}</span>` + (anySolo ? `<span class="shwrap" style="margin-left:auto"><button class="b" type="button" id="shMenuBtn">Compartir ▾</button><div class="shmenu" id="shMenu" hidden></div></span>` : "");
+    box.hidden = false; return;
+  }
   const w = day.filter(r => r.result === "Victòria").length, l = day.filter(r => r.result === "Derrota").length;
   let streak = 0; for (const r of day) { if (r.result === "Victòria") break; if (r.result === "Derrota") streak++; } // newest first; unknown results don't count
   const stop = streak >= 3, pause = false; // two losses happen: the warning is from three
@@ -8372,7 +8379,7 @@ function shareMenu(){
   const cnt = {}; for (const r of solo) cnt[r.champion] = (cnt[r.champion] || 0) + 1;
   const champs = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
   const last = store.get("shareChampSel", {});
-  m.innerHTML = `<button class="b" type="button" data-shx="day">Avui</button>
+  m.innerHTML = `${shareDay?.games?.length ? `<button class="b" type="button" data-shx="day">Avui</button>` : ""}
     ${champs.length ? `<div class="shrow"><span>Les últimes</span><select id="shN">${[5, 10, 12].map(n => `<option${n === (last.n || 10) ? " selected" : ""}>${n}</option>`).join("")}</select><span>amb</span>
       <select id="shC">${champs.map(([c, n]) => `<option value="${esc(c)}"${c === last.c ? " selected" : ""} data-noi18n>${esc(displayChamp(c))} (${n})</option>`).join("")}</select></div>
       <button class="b" type="button" data-shx="champ">Compartir</button>` : `<p class="note">Encara no hi ha partides de Solo/Duo per triar campió.</p>`}`;
