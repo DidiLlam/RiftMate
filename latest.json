@@ -1,7 +1,7 @@
 {
- "version": "3.1.3",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.3.exe",
- "size": 10660352,
- "sha256": "6e62449611d5751d5e2a9e62b1f51a44e5244bff8b2b63cc9be70f8be357fe00",
- "notes": "- Compartir: el botó surt encara que avui no hagis jugat (per compartir les últimes partides amb un campió)"
+ "version": "3.1.4",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.4.exe",
+ "size": 10662400,
+ "sha256": "3e448e7cd6d1bc4284c841a4bf27be69840b4015c8b7b540cb0858c5daaa3d38",
+ "notes": "- IA amb cerca: si cap model té quota, espera 30 minuts abans de tornar-ho a provar; els models que Google ja no serveix se salten\n- Registre més net: la consulta del rang cada 2 minuts ja no s'apunta quan va bé"
 }
