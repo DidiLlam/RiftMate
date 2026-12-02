@@ -1,7 +1,7 @@
 {
- "version": "3.1.2",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.2.exe",
- "size": 10659840,
- "sha256": "00d556a4771090c16d02915670bc28d4c397cc247fa1b0a48d6013c9692cef41",
- "notes": "- Compartir: nou menú amb «Avui» o «Les últimes 5/10/12 amb el campió que vulguis» (Solo/Duo)"
+ "version": "3.1.3",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.3.exe",
+ "size": 10660352,
+ "sha256": "6e62449611d5751d5e2a9e62b1f51a44e5244bff8b2b63cc9be70f8be357fe00",
+ "notes": "- Compartir: el botó surt encara que avui no hagis jugat (per compartir les últimes partides amb un campió)"
 }
