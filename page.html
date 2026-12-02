@@ -533,6 +533,8 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 #wm .wml button{display:grid;grid-template-columns:38px 1fr;text-align:left;background:none;border:0;border-radius:6px;color:var(--fg);padding:4px 6px;cursor:pointer}
 #wm .wml button span{grid-row:span 2;color:var(--muted);font:.76rem var(--mono);align-self:center}#wm .wml button b{font-size:.82rem}#wm .wml button small{color:var(--muted);font-size:.7rem}
 #wm .wml button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}#wm .wml button.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}#wm .wml button:disabled{opacity:.4;cursor:default}
+.shwrap{position:relative}.shmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 8px 24px #0008;display:flex;flex-direction:column;gap:8px;min-width:260px}
+.shmenu[hidden]{display:none}.shmenu .shrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}.shmenu select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px}
 </style>
 </head><body>
 <div class="sideart l" id="artL" aria-hidden="true"></div><div class="sideart r" id="artR" aria-hidden="true"></div>
@@ -1284,6 +1286,12 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "Compartir ▾": ["Compartir ▾", "Share ▾"],
+  "Avui": ["Hoy", "Today"],
+  "Les últimes": ["Las últimas", "The last"],
+  "amb": ["con", "with"],
+  "Les meves últimes {n} amb {x}": ["Mis últimas {n} con {x}", "My last {n} with {x}"],
+  "Encara no hi ha partides de Solo/Duo per triar campió.": ["Aún no hay partidas de Solo/Duo para elegir campeón.", "No Solo/Duo games yet to pick a champion."],
   "Durant la partida": ["Durante la partida", "During a game"],
   "més fluix (i baixa quan parla el coach)": ["más bajo (y baja cuando habla el coach)", "quieter (and lower while the coach talks)"],
   "parar": ["parar", "stop"],
@@ -6359,7 +6367,7 @@ function renderSession(h, fresh){
   box.className = "session" + (stop || pause ? " stop" : "");
   box.innerHTML = `<span>Avui: <b>${w}V – ${l}D</b>${withLp ? ` · <b class="${lp >= 0 ? "good" : "bad"}">${lp >= 0 ? "+" : ""}${lp} LP</b>${lpPartial ? ` <span class="note" title="Riot no ha donat el rang d'alguna partida (Flex, o massa seguides): el compte és des de la primera que sí">(aprox.)</span>` : ""}` : ""}${resetToday && from ? ` <span class="note">(des de les ${from.slice(11)})</span>` : ""}${rep && day.length >= 2 && rep[1] >= 2 ? ` <span class="note">· el que més es repeteix: ${esc(rep[0].toLowerCase())} (${rep[1]} de ${day.length})</span>` : ""}</span>`
     + (msg ? `<span class="msg">${esc(msg)}</span>` : "")
-    + `<button class="b share" type="button" data-share="day" style="margin-left:auto">Compartir</button><button class="b" id="sessReset" type="button">Posar a zero</button>`;
+    + `<span class="shwrap" style="margin-left:auto"><button class="b" type="button" id="shMenuBtn">Compartir ▾</button><div class="shmenu" id="shMenu" hidden></div></span><button class="b" id="sessReset" type="button">Posar a zero</button>`;
   shareDay = {w, l, lp: withLp ? lp : null, games: day.filter(r => r.result).slice().reverse()};
   box.hidden = false;
   $("#sessReset").addEventListener("click", () => { store.set("sessionFrom", nowStamp()); plog("Comptador del dia posat a zero"); renderSession(histCache, false); });
@@ -8289,7 +8297,7 @@ async function shareCard(kind){
   let cv = mk(), x = cv.getContext("2d");
   const font = getComputedStyle(document.body).fontFamily, F = (w, px) => `${w} ${px}px ${font}`;
   let st = {}; try { st = await (await fetch("/api/status", {cache: "no-store"})).json(); } catch (e) {}
-  const r = kind === "game" ? curReport : null, day = kind === "day" ? shareDay : null;
+  const r = kind === "game" ? curReport : null, day = kind === "day" ? shareDay : kind === "champ" ? shareChamp : null;
   if (!r && !day) return;
   const champs = r ? [r.champion] : day.games.map(g => g.champion);
   const fav = Object.entries(champs.reduce((a, c) => (a[c] = (a[c] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -8314,7 +8322,7 @@ async function shareCard(kind){
       if (r.lp?.delta != null) stats.splice(1, 0, [`${r.lp.delta >= 0 ? "+" : ""}${r.lp.delta} LP`, "Solo/Duo"]);
       stats.forEach(([v, l], i) => { const cx = 60 + i * 215; x.fillStyle = "#e9efed"; x.font = F(700, 44); x.fillText(v, cx, 390); x.fillStyle = "#9fb1ab"; x.font = F(500, 22); x.fillText(l, cx, 424); });
     } else {
-      x.fillText(tr("El meu dia de ranked"), 88, 124);
+      x.fillText(day.title || tr("El meu dia de ranked"), 88, 124, W - 150);
       x.font = F(800, 96); x.fillStyle = "#e9efed"; x.fillText(`${day.w}V – ${day.l}D`, 60, 270);
       if (day.lp != null) { x.font = F(800, 64); x.fillStyle = day.lp >= 0 ? "#3ddc97" : "#ff6b6b"; x.fillText(`${day.lp >= 0 ? "+" : ""}${day.lp} LP`, 60, 350); }
       // each game: the champion, framed green or red, and its K/D/A under it
@@ -8355,6 +8363,36 @@ async function shareCard(kind){
   catch (e) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `riftmate-${kind}-${today()}.png`; a.click(); watchShow({ok: true, pre: "Compartir", text: "imatge desada a Baixades"}); }
 }
 document.addEventListener("click", e => { const b = e.target.closest?.("button.share"); if (b) shareCard(b.dataset.share); });
+// the share menu of the day bar: today, or your last N ranked games with one champion
+let shareChamp = null;
+function shareMenu(){
+  const m = $("#shMenu"); if (!m) return;
+  if (!m.hidden) { m.hidden = true; return; }
+  const solo = acctGames(histCache || []).filter(r => !r.error && r.result && r.lp?.queue === "RANKED_SOLO_5x5");
+  const cnt = {}; for (const r of solo) cnt[r.champion] = (cnt[r.champion] || 0) + 1;
+  const champs = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+  const last = store.get("shareChampSel", {});
+  m.innerHTML = `<button class="b" type="button" data-shx="day">Avui</button>
+    ${champs.length ? `<div class="shrow"><span>Les últimes</span><select id="shN">${[5, 10, 12].map(n => `<option${n === (last.n || 10) ? " selected" : ""}>${n}</option>`).join("")}</select><span>amb</span>
+      <select id="shC">${champs.map(([c, n]) => `<option value="${esc(c)}"${c === last.c ? " selected" : ""} data-noi18n>${esc(displayChamp(c))} (${n})</option>`).join("")}</select></div>
+      <button class="b" type="button" data-shx="champ">Compartir</button>` : `<p class="note">Encara no hi ha partides de Solo/Duo per triar campió.</p>`}`;
+  m.hidden = false;
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#shMenuBtn")) { shareMenu(); return; }
+  const b = e.target.closest("[data-shx]");
+  if (b) {
+    $("#shMenu").hidden = true;
+    if (b.dataset.shx === "day") return shareCard("day");
+    const n = +$("#shN").value, c = $("#shC").value; store.set("shareChampSel", {n, c});
+    const games = acctGames(histCache || []).filter(r => !r.error && r.result && r.lp?.queue === "RANKED_SOLO_5x5" && r.champion === c).slice(0, n).reverse();
+    const lp = games.reduce((a, g) => a + (typeof g.lp?.delta === "number" ? g.lp.delta : 0), 0);
+    shareChamp = {w: games.filter(g => g.result === "Victòria").length, l: games.filter(g => g.result === "Derrota").length, lp, games,
+      title: tr("Les meves últimes {n} amb {x}").replace("{n}", games.length).replace("{x}", displayChamp(c))};
+    return shareCard("champ");
+  }
+  const m = $("#shMenu"); if (m && !m.hidden && !e.target.closest(".shwrap")) m.hidden = true;
+});
 let curReport = null;
 // ---------- video coach: the AI watched clips of your deaths in the replay ----------
 function videoCard(r){
