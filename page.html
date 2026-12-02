@@ -4992,6 +4992,7 @@ async function loadMe(force){
 // accounts and plays, all at once; the season can take a while (Riot sends the games one by one)
 let refBusy = false;
 async function refreshAll(){
+  if (!wm.ready && !wm.player) wmStart();
   if (refBusy || !location.protocol.startsWith("http")) return;
   refBusy = true; const b = $("#refAll"); b.disabled = true; b.classList.add("busy"); b.querySelector("span").textContent = "Actualitzant…";
   plog("Actualitzar-ho tot");
@@ -7309,10 +7310,11 @@ function wmLoadAPI(){
   });
 }
 async function wmStart(){
+  wmUI();   // the button right away; the songs come after (the first time they're looked up on YouTube)
   try { wm.songs = await (await fetch("/api/worlds", {cache: "no-store"})).json(); } catch (e) { wm.songs = []; }
   if (!wm.songs[wm.i]?.id) wm.i = Math.max(0, wm.songs.findIndex(s => s.id));
   wmUI();
-  if (!wm.songs.some(s => s.id)) { $("#wm .wmt").innerHTML = `<small>No he pogut trobar les cançons a YouTube.</small>`; return; }
+  if (!wm.songs.some(s => s.id)) { $("#wm .wmt").innerHTML = `<small>No he pogut trobar les cançons a YouTube. Torna-ho a provar més tard (botó ⟳ Actualitzar).</small>`; return; }
   await wmLoadAPI();
   wm.player = new YT.Player("wmYT", {width: 240, height: 135, videoId: wm.songs[wm.i].id,
     playerVars: {autoplay: 0, rel: 0, playsinline: 1, modestbranding: 1},
@@ -7347,7 +7349,7 @@ setInterval(() => {
   if (game && wm.playing) { wm.player.pauseVideo(); wm.gamePaused = true; }
   else if (!game && wm.gamePaused) { wm.gamePaused = false; wm.player.playVideo(); }
 }, 2000);
-if (location.protocol.startsWith("http")) setTimeout(wmStart, 1500);
+if (location.protocol.startsWith("http")) setTimeout(wmStart, 300);
 
 // ---------- OP.GG profile of a player ----------
 const OPGG_REG = {euw1: "euw", eun1: "eune", na1: "na", kr: "kr", br1: "br", la1: "lan", la2: "las", oc1: "oce", tr1: "tr", ru: "ru", jp1: "jp", ph2: "ph", sg2: "sg", th2: "th", tw2: "tw", vn2: "vn", me1: "me"};

@@ -627,14 +627,44 @@ func worldsHandler(w http.ResponseWriter, r *http.Request) {
 		}(i, s)
 	}
 	wg.Wait()
+	// the ones YouTube's search didn't give (it may answer with its consent page): one question to the AI for all
+	var missing []string
+	for _, x := range out {
+		if x.ID == "" {
+			missing = append(missing, fmt.Sprintf("%d: \"%s\" by %s", x.Year, x.Title, x.Artist))
+		}
+	}
+	if len(missing) > 0 {
+		logf("Música: YouTube no ha donat %d cançons; les busco amb la IA", len(missing))
+		if c := loadConfig(); c.AIKey != "" {
+			txt, err := gemSearch(c.AIKey, "Search YouTube for the official music video (League of Legends channel if possible) of these League of Legends Worlds anthems:\n"+strings.Join(missing, "\n")+"\nAnswer only with JSON, no other text: {\"2017\":\"https://www.youtube.com/watch?v=...\"}. Only real links you found, never invented.")
+			if err != nil {
+				logf("Música: la IA no ha pogut buscar (%v)", err)
+			}
+			var m map[string]string
+			if f := regexp.MustCompile(`(?s)\{.*\}`).FindString(txt); f != "" {
+				json.Unmarshal([]byte(f), &m)
+			}
+			for i := range out {
+				if out[i].ID != "" {
+					continue
+				}
+				if id := ytID.FindStringSubmatch(m[fmt.Sprint(out[i].Year)]); id != nil {
+					if v, ok := ytCheck(id[1], out[i].Title); ok {
+						out[i].ID, out[i].Video = v.ID, v.Title
+					}
+				}
+			}
+		}
+	}
 	found := 0
 	for _, s := range out {
 		if s.ID != "" {
 			found++
 		}
 	}
-	if len(known) < found {
-		logf("Música: %d de %d cançons dels Mundials trobades a YouTube", found, len(out))
+	if len(known) < len(out) {
+		logf("Música: %d de %d cançons dels Mundials trobades", found, len(out))
 	}
 	if b, err := json.Marshal(out); err == nil {
 		os.WriteFile(file, b, 0o644)
