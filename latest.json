@@ -1,7 +1,7 @@
 {
- "version": "3.0.7",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.7.exe",
- "size": 10635264,
- "sha256": "80d28238c743e01705bee975640af304ab38ef5bce17a0a61a7e1850d200ec30",
- "notes": "- Lore: el mapa de Runaterra ara és el mapa oficial; clica l'emblema d'una regió per veure'n els campions"
+ "version": "3.0.8",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.8.exe",
+ "size": 10652672,
+ "sha256": "41392e491152736522a84dd4979d0589e6a305ae8243e3736152a3a90288ad99",
+ "notes": "- Música: les cançons dels Mundials (2014-2026) sonen amb l'app oberta; botó ♪ a baix a l'esquerra per triar, passar o pausar\n- Es paren soles durant les partides perquè sentis el coach, i tornen després"
 }
