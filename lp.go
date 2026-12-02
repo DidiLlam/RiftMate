@@ -43,7 +43,7 @@ func leagueEntries(riotID string) (map[string]leagueEntry, error) {
 		return nil, err
 	}
 	var list []leagueEntry
-	if err := riotGetHost(c, platformHost(c), "/lol/league/v4/entries/by-puuid/"+puuid, &list); err != nil {
+	if err := riotGetHostQ(c, platformHost(c), "/lol/league/v4/entries/by-puuid/"+puuid, &list, true); err != nil {
 		return nil, err
 	}
 	out := map[string]leagueEntry{}

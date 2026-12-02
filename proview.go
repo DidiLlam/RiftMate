@@ -132,7 +132,21 @@ func searchModels(key string) []string {
 
 // gemSearch: one question to Gemini with Google Search on; the plain text of the answer
 func gemSearch(key, prompt string) (string, error) {
-	models := searchModels(key)
+	searchMu.Lock()
+	if time.Now().Before(searchQuotaUntil) { // every model said "quota" a moment ago: don't ask them all again
+		searchMu.Unlock()
+		return "", errQuota
+	}
+	searchMu.Unlock()
+	var models []string
+	for _, m := range searchModels(key) {
+		searchMu.Lock()
+		gone := time.Now().Before(searchGone[m])
+		searchMu.Unlock()
+		if !gone {
+			models = append(models, m)
+		}
+	}
 	if len(models) == 0 {
 		return "", fmt.Errorf("no hi ha cap model disponible")
 	}
@@ -165,6 +179,11 @@ func gemSearch(key, prompt string) (string, error) {
 			} else {
 				lastErr = fmt.Errorf("HTTP %d", r.StatusCode)
 			}
+			if r.StatusCode == 404 { // a model Google no longer serves: skipped for a day
+				searchMu.Lock()
+				searchGone[model] = time.Now().Add(24 * time.Hour)
+				searchMu.Unlock()
+			}
 			continue // quota or a model without search: the next one
 		}
 		aiUsedToday(1)
@@ -191,10 +210,21 @@ func gemSearch(key, prompt string) (string, error) {
 		logf("IA amb cerca (%s, %.1f s)", model, time.Since(t0).Seconds())
 		return sb.String(), nil
 	}
+	if lastErr == errQuota { // none had searches left: wait half an hour before trying again
+		searchMu.Lock()
+		searchQuotaUntil = time.Now().Add(30 * time.Minute)
+		searchMu.Unlock()
+		logf("IA amb cerca: sense quota a cap model; no ho torno a provar fins d'aquí a 30 minuts")
+	}
 	return "", lastErr
 }
 
-var errQuota = fmt.Errorf("quota")
+var (
+	errQuota         = fmt.Errorf("quota")
+	searchMu         sync.Mutex
+	searchQuotaUntil time.Time
+	searchGone       = map[string]time.Time{}
+)
 
 func proVidsFile(champ string) string {
 	return profileFile("pro_videos_" + regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(champ, "") + ".json")
