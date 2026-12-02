@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,12 +24,20 @@ type loreRel struct {
 }
 
 type loreSkin struct {
-	Num  int    `json:"num"`
-	Name string `json:"name"`
-	En   string `json:"en,omitempty"` // the English name, to look up its videos
+	Num     int          `json:"num"`
+	Name    string       `json:"name"`
+	En      string       `json:"en,omitempty"` // the English name, to look up its videos
+	Chromas []loreChroma `json:"chromas,omitempty"`
+}
+
+type loreChroma struct {
+	Name   string   `json:"name"`
+	Img    string   `json:"img"`
+	Colors []string `json:"colors,omitempty"`
 }
 
 type loreInfo struct {
+	Key     string     `json:"key,omitempty"` // the champion's number (Data Dragon), for the chromas
 	Name    string     `json:"name"`
 	Title   string     `json:"title"`
 	Quote   string     `json:"quote,omitempty"`
@@ -183,6 +192,7 @@ func loreDD(id, loc string) (*loreInfo, error) {
 	}
 	var d struct {
 		Data map[string]struct {
+			Key   string   `json:"key"`
 			Name  string   `json:"name"`
 			Title string   `json:"title"`
 			Lore  string   `json:"lore"`
@@ -197,7 +207,7 @@ func loreDD(id, loc string) (*loreInfo, error) {
 		return nil, err
 	}
 	for _, c := range d.Data {
-		li := &loreInfo{Name: c.Name, Title: c.Title, Bio: loreText(c.Lore), Roles: c.Tags, Source: "ddragon"}
+		li := &loreInfo{Key: c.Key, Name: c.Name, Title: c.Title, Bio: loreText(c.Lore), Roles: c.Tags, Source: "ddragon"}
 		for _, k := range c.Skins {
 			if k.Name == "default" {
 				k.Name = c.Name
@@ -227,7 +237,7 @@ func loreHandler(w http.ResponseWriter, r *http.Request) {
 	if b, err := os.ReadFile(file); err == nil && json.Unmarshal(b, &cached) == nil && len(cached.Bio) > 0 {
 		// the official story barely changes: a month; the short fallback, a day (the Universe site may answer later)
 		age := time.Since(time.Unix(cached.At, 0))
-		if ((cached.Source == "universe" && age < 30*24*time.Hour) || age < 24*time.Hour) && len(cached.Skins) > 0 {
+		if ((cached.Source == "universe" && age < 30*24*time.Hour) || age < 24*time.Hour) && len(cached.Skins) > 0 && cached.Key != "" {
 			reply(cached)
 			return
 		}
@@ -241,7 +251,7 @@ func loreHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if li != nil { // the skins come from Data Dragon
 		if dd, err := loreDD(id, dloc); err == nil {
-			li.Skins = dd.Skins
+			li.Skins, li.Key = dd.Skins, dd.Key
 		}
 	}
 	if li == nil {
@@ -265,6 +275,9 @@ func loreHandler(w http.ResponseWriter, r *http.Request) {
 				li.Skins[i].En = names[li.Skins[i].Num]
 			}
 		}
+	}
+	if li.Key != "" {
+		loreChromas(li, uloc)
 	}
 	li.At = time.Now().Unix()
 	if b, err := json.Marshal(li); err == nil {
@@ -341,4 +354,183 @@ Answer ONLY with JSON, no markdown: {"links":[{"champ":"exact champion name","ki
 	}
 	logf("Lore: relacions de %s (%d)", name, len(res.Links))
 	reply(res)
+}
+
+func cdBase() string {
+	if b := os.Getenv("LT_CD_BASE"); b != "" { // tests
+		return b
+	}
+	return "https://raw.communitydragon.org"
+}
+
+// loreChromas: each skin's chromas (colour variants), from CommunityDragon (the game's own data, unpacked);
+// Data Dragon only says whether a skin has them.
+func loreChromas(li *loreInfo, loc string) {
+	var d struct {
+		Skins []struct {
+			ID      int `json:"id"`
+			Chromas []struct {
+				Name   string   `json:"name"`
+				Path   string   `json:"chromaPath"`
+				Colors []string `json:"colors"`
+			} `json:"chromas"`
+		} `json:"skins"`
+	}
+	u := fmt.Sprintf("%s/latest/plugins/rcp-be-lol-game-data/global/%s/v1/champions/%s.json", cdBase(), loc, li.Key)
+	r, err := loreHTTP.Get(u)
+	if err != nil {
+		logf("Lore: no he pogut llegir els chromes (%v)", err)
+		return
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 || json.NewDecoder(io.LimitReader(r.Body, 8<<20)).Decode(&d) != nil {
+		logf("Lore: no he pogut llegir els chromes (HTTP %d)", r.StatusCode)
+		return
+	}
+	key := 0
+	fmt.Sscan(li.Key, &key)
+	by := map[int][]loreChroma{}
+	for _, k := range d.Skins {
+		for _, c := range k.Chromas {
+			p := strings.ToLower(strings.TrimPrefix(c.Path, "/lol-game-data/assets/"))
+			if p == "" {
+				continue
+			}
+			by[k.ID-key*1000] = append(by[k.ID-key*1000], loreChroma{Name: c.Name, Img: cdBase() + "/latest/plugins/rcp-be-lol-game-data/global/default/" + p, Colors: c.Colors})
+		}
+	}
+	for i := range li.Skins {
+		li.Skins[i].Chromas = by[li.Skins[i].Num]
+	}
+}
+
+// GET /api/lore/skinvid?champ=Fiora&skin=Royal Guard Fiora: a video of the skin in game, to watch it in the app.
+// YouTube's own search first (no AI requests), the AI's web search if that fails; the video is checked
+// (exists, can be embedded, its title names the champion) and kept.
+func loreSkinVidHandler(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	champ, skin := q.Get("champ"), strings.TrimSpace(q.Get("skin"))
+	reply := func(v any) { w.Header().Set("content-type", "application/json"); json.NewEncoder(w).Encode(v) }
+	if champ == "" {
+		reply(map[string]string{"error": "falta el campió"})
+		return
+	}
+	if skin == "" {
+		skin = champ
+	}
+	file := filepath.Join(loreDir(), "vid_"+loreAlnum.ReplaceAllString(strings.ToLower(skin), "")+".json")
+	if b, err := os.ReadFile(file); err == nil {
+		var v proVid
+		if json.Unmarshal(b, &v) == nil && v.ID != "" {
+			reply(v)
+			return
+		}
+	}
+	query := skin + " skin spotlight league of legends"
+	if strings.EqualFold(skin, champ) {
+		query = champ + " classic skin spotlight league of legends"
+	}
+	try := func(ids []string) (proVid, bool) {
+		seen := map[string]bool{}
+		for _, id := range ids {
+			if seen[id] || len(seen) >= 6 {
+				continue
+			}
+			seen[id] = true
+			if v, ok := ytCheck(id, champ); ok {
+				return v, true
+			}
+		}
+		return proVid{}, false
+	}
+	var ids []string
+	req, _ := http.NewRequest("GET", ytBase()+"/results?search_query="+url.QueryEscape(query), nil)
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+	req.Header.Set("Accept-Language", "en-US,en;q=0.8")
+	req.AddCookie(&http.Cookie{Name: "SOCS", Value: "CAI"}) // past the EU consent page
+	req.AddCookie(&http.Cookie{Name: "CONSENT", Value: "YES+1"})
+	if resp, err := loreHTTP.Do(req); err == nil {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		resp.Body.Close()
+		for _, m := range regexp.MustCompile(`"videoId":"([A-Za-z0-9_-]{11})"`).FindAllStringSubmatch(string(b), 20) {
+			ids = append(ids, m[1])
+		}
+	}
+	v, ok := try(ids)
+	if !ok {
+		logf("Lore: YouTube no ha donat cap vídeo per a %q (%d resultats); ho provo amb la IA", skin, len(ids))
+		if c := loadConfig(); c.AIKey != "" {
+			if txt, err := gemSearch(c.AIKey, "Search YouTube for a skin spotlight video (in-game showcase) of the League of Legends skin \""+skin+"\" ("+champ+"). Answer only with the real YouTube link you found, never invent one."); err == nil {
+				for _, m := range ytID.FindAllStringSubmatch(txt, -1) {
+					ids = append(ids, m[1])
+				}
+				v, ok = try(ids)
+			}
+		}
+	}
+	if !ok {
+		reply(map[string]string{"error": "no he trobat cap vídeo d'aquesta skin"})
+		return
+	}
+	if b, err := json.Marshal(v); err == nil {
+		os.WriteFile(file, b, 0o644)
+	}
+	logf("Lore: vídeo de %s: %s", skin, v.Title)
+	reply(v)
+}
+
+// GET /api/lore/factions: each champion's region (Riot's Universe site, all at once), for the map.
+func loreFactionsHandler(w http.ResponseWriter, r *http.Request) {
+	reply := func(v any) { w.Header().Set("content-type", "application/json"); json.NewEncoder(w).Encode(v) }
+	file := filepath.Join(loreDir(), "factions.json")
+	var cached struct {
+		At    int64             `json:"at"`
+		Champ map[string]string `json:"champ"`
+	}
+	if b, err := os.ReadFile(file); err == nil && json.Unmarshal(b, &cached) == nil && len(cached.Champ) > 50 && time.Since(time.Unix(cached.At, 0)) < 30*24*time.Hour {
+		reply(cached)
+		return
+	}
+	base := "https://universe-meeps.leagueoflegends.com"
+	if b := os.Getenv("LT_UNIVERSE_BASE"); b != "" {
+		base = b
+	}
+	out := map[string]string{}
+	if resp, err := loreHTTP.Get(base + "/v1/en_us/search/index.json"); err == nil {
+		var any0 any
+		if resp.StatusCode == 200 && json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&any0) == nil {
+			// whatever the shape: every object with a champion slug and a faction slug
+			var walk func(v any)
+			walk = func(v any) {
+				switch t := v.(type) {
+				case map[string]any:
+					slug, _ := t["slug"].(string)
+					fac, _ := t["associated-faction-slug"].(string)
+					if slug != "" && fac != "" {
+						out[loreAlnum.ReplaceAllString(strings.ToLower(slug), "")] = fac
+					}
+					for _, x := range t {
+						walk(x)
+					}
+				case []any:
+					for _, x := range t {
+						walk(x)
+					}
+				}
+			}
+			walk(any0)
+		}
+		resp.Body.Close()
+	}
+	logf("Lore: regions de %d campions de la web de Riot", len(out))
+	if len(out) > 50 {
+		cached.At, cached.Champ = time.Now().Unix(), out
+		if b, err := json.Marshal(cached); err == nil {
+			os.WriteFile(file, b, 0o644)
+		}
+	} else if len(cached.Champ) > 0 {
+		reply(cached)
+		return
+	}
+	reply(map[string]any{"champ": out})
 }

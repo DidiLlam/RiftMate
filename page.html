@@ -502,6 +502,18 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 .lsk{flex:none;width:112px;background:none;border:2px solid transparent;border-radius:10px;padding:0;cursor:pointer;color:var(--muted);font-size:.72rem;scroll-snap-align:start;overflow:hidden}
 .lsk img{width:108px;height:196px;object-fit:cover;display:block;border-radius:8px 8px 0 0;background:var(--cool)}.lsk span{display:block;padding:4px 4px 5px;line-height:1.25;min-height:2.5em}
 .lsk:hover{color:var(--fg);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}.lsk.on{border-color:var(--accent);color:var(--fg)}
+.lsub{display:flex;gap:6px;margin:4px 0 10px}.lsub button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:4px 14px;cursor:pointer;font-weight:600}.lsub button[aria-selected=true]{border-color:var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.lmap{width:100%;height:auto;display:block}.lreg{cursor:pointer}.lreg ellipse,.lreg rect{fill:color-mix(in srgb,var(--rgc) 45%,#0a1620);stroke:var(--rgc);stroke-width:2;transition:fill .15s}
+.lreg:hover ellipse,.lreg:hover rect,.lreg.on ellipse,.lreg.on rect{fill:color-mix(in srgb,var(--rgc) 75%,#0a1620)}.lreg.on ellipse,.lreg.on rect{stroke:#fff;stroke-width:3}
+.lreg text{fill:#fff;font-weight:700;font-size:17px;text-anchor:middle;paint-order:stroke;stroke:#0008;stroke-width:3px;pointer-events:none}.lreg text.ln{font-size:13px;font-weight:600;fill:#ffffffcc}
+#loreRegion{margin-top:12px}#loreRegion .loregrid{max-height:none}
+.lore .lfac{font-size:.72rem;padding:1px 10px;border-radius:999px;border:1px solid var(--rgc);color:#fff;background:color-mix(in srgb,var(--rgc) 35%,transparent);cursor:pointer;font-weight:700}
+.lchr{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}.lchr figure{margin:0;flex:none;width:120px;text-align:center}.lchr img{width:120px;height:120px;object-fit:contain;background:radial-gradient(circle,#ffffff14,transparent 70%);border-radius:10px}
+.lchr figcaption{font-size:.72rem;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap}.lchr figcaption i{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid #fff4}
+.lvid{position:fixed;inset:0;z-index:9999;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}.lvbox{position:relative;width:min(1100px,94vw)}
+.lvp{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center}.lvp iframe{width:100%;height:100%;border:0}.lvt{color:#ddd;font-size:.85rem;margin:8px 2px 0}
+.lvx{position:absolute;top:-40px;right:0;background:#fff2;border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:1.1rem;cursor:pointer}.lvx:hover{background:#fff4}
+.lore button.lyt{border:0;cursor:pointer}
 </style>
 </head><body>
 <div class="sideart l" id="artL" aria-hidden="true"></div><div class="sideart r" id="artR" aria-hidden="true"></div>
@@ -735,8 +747,10 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
   </div>
   <div class="view" id="viewM" hidden><div id="mmrBody"></div></div>
   <div class="view" id="viewL" hidden>
-    <div id="loreTop" class="card"><h2>Lore dels campions</h2><div class="row2"><input type="search" id="loreQ" placeholder="Busca un campió" style="flex:1;min-width:10em"></div>
-      <div id="loreGrid" class="loregrid"></div></div>
+    <div id="loreTop" class="card"><h2>Lore dels campions</h2>
+      <div class="lsub" role="tablist"><button type="button" data-lsub="list" aria-selected="true">Campions</button><button type="button" data-lsub="map" aria-selected="false">Mapa de Runaterra</button></div>
+      <div id="loreListBox"><div class="row2"><input type="search" id="loreQ" placeholder="Busca un campió" style="flex:1;min-width:10em"></div><div id="loreGrid" class="loregrid"></div></div>
+      <div id="loreMapBox" hidden><div id="loreMap"></div><div id="loreRegion"></div></div></div>
     <div id="loreBody"></div>
   </div>
   <div class="view" id="viewG" hidden><div id="guideBody"><p class="note">Carregant…</p></div></div>
@@ -1250,6 +1264,16 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "Campions": ["Campeones", "Champions"],
+  "Mapa de Runaterra": ["Mapa de Runaterra", "Map of Runeterra"],
+  "Clica una regió per veure'n els campions.": ["Haz clic en una región para ver sus campeones.", "Click a region to see its champions."],
+  "Veure la regió al mapa": ["Ver la región en el mapa", "See the region on the map"],
+  "Jònia": ["Jonia", "Ionia"],
+  "Illes de l'Ombra": ["Islas de la Sombra", "Shadow Isles"],
+  "El Buit": ["El Vacío", "The Void"],
+  "Ciutat de Bandle": ["Ciudad de Bandle", "Bandle City"],
+  "Sense regió": ["Sin región", "Unaffiliated"],
+  "Tanca": ["Cerrar", "Close"],
   "Skin anterior": ["Skin anterior", "Previous skin"], "Skin següent": ["Skin siguiente", "Next skin"],
   "▶ Com es veu al joc": ["▶ Cómo se ve en el juego", "▶ How it looks in game"],
   "Lore": ["Lore", "Lore"],
@@ -6941,7 +6965,7 @@ function showTab(r){
   if (v === "G") { (benchData ? Promise.resolve() : loadBench()).then(renderGuides); renderGuides(); }
   if (v === "M") { renderMmr(); Promise.all([loadRank(false), loadHistory()]).then(renderMmr); }
   if (v === "H") loadRank(false);
-  if (v === "L") { loreGrid(); loreDefault(); }
+  if (v === "L") { loreGrid(); loreLoadFactions().then(loreDefault); }
   if (v === "A") { const g = $("#setTabs button[aria-selected=true]")?.dataset.g; if (g === "app") loadStatus(); }
   if (v === "C") { (histCount < 0 ? loadHistory() : Promise.resolve()).then(() => { renderProgress(); renderWeekFocus(); renderStudy(); renderMacroPlays(); (seasonData ? Promise.resolve() : loadSeason(false)).then(() => { renderPool(); loadBench().then(loadPatch); }); }); renderCoachAna(); loadWhen(); }
 }
@@ -7082,7 +7106,7 @@ function reportCompare(r){
 
 
 // ---------- Lore tab: every champion's official story and who they are tied to ----------
-let loreCur = null;
+let loreCur = null, loreData = null, loreFac = null;
 const loreKey = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const loreFind = s => { const k = loreKey(s); return CHAMPS.find(c => loreKey(c) === k || loreKey(champId(c)) === k) || (k === "nunu" ? "Nunu & Willump" : k === "monkeyking" ? "Wukong" : null); };
 const LORE_KIND = {enemic: "lk-bad", enemigo: "lk-bad", enemy: "lk-bad", rival: "lk-bad", amor: "lk-love", love: "lk-love", família: "lk-fam", familia: "lk-fam", family: "lk-fam"};
@@ -7112,7 +7136,8 @@ document.addEventListener("click", e => {
   document.querySelectorAll(".lsk.on").forEach(x => x.classList.remove("on")); b.classList.add("on");
   const ban = $("#loreBan"); if (ban) ban.style.backgroundImage = `url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(champId(loreCur))}_${b.dataset.skin}.jpg')`;
   const n = $("#loreSkinName"); if (n) n.textContent = b.dataset.skin === "0" ? "" : b.dataset.sname;
-  const yt = $("#loreYT"); if (yt) yt.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${b.dataset.sen} skin spotlight league of legends`)}`;
+  const yt = $("#loreYT"); if (yt) yt.dataset.sen = b.dataset.sen;
+  loreChromaRow(b);
   ban?.scrollIntoView({behavior: "smooth", block: "nearest"});
 });
 // the tab opens on your most played champion, not empty
@@ -7130,18 +7155,19 @@ async function loreOpen(name, loreScroll = true){
   if (loreScroll) el.scrollIntoView({behavior: "smooth", block: "start"});
   let d; try { d = await (await fetch(`/api/lore?name=${encodeURIComponent(name)}&id=${encodeURIComponent(id)}&lang=${lang}`, {cache: "no-store"})).json(); } catch (e) { d = {error: "l'app no respon"}; }
   if (loreCur !== name) return;
+  loreData = d;
   if (d.error) { el.innerHTML = `<section class="card"><p class="note warn">${esc(d.error)}</p></section>`; return; }
   const chip = n => { const c = loreFind(n); return c ? `<button type="button" class="lrel" data-lore="${esc(c)}"><img src="${ddChampImg(champId(c))}" alt="" onerror="this.style.visibility='hidden'"><span data-noi18n>${esc(displayChamp(c))}</span></button>` : `<span class="lrel" data-noi18n>${esc(n)}</span>`; };
-  const meta = [d.faction ? d.faction.replace(/-/g, " ").replace(/^./, c => c.toUpperCase()) : "", ...(d.races || []), ...(d.roles || [])].filter(Boolean);
+  const fac = loreRegionOf(name, d.faction), meta = [...(d.races || []), ...(d.roles || [])].filter(Boolean);
   el.innerHTML = `<section class="card lore">
-    <div class="lban" id="loreBan" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(id)}_0.jpg')">${d.skins?.length > 1 ? `<button type="button" class="lnav prev" data-skinstep="-1" title="Skin anterior" aria-label="Skin anterior">‹</button><button type="button" class="lnav next" data-skinstep="1" title="Skin següent" aria-label="Skin següent">›</button>` : ""}<span class="lskn" id="loreSkinName" data-noi18n></span><a class="lyt" id="loreYT" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${d.name} skin spotlight league of legends`)}">▶ Com es veu al joc</a><div><h2 data-noi18n>${esc(d.name)}</h2><p data-noi18n>${esc(d.title)}</p>${meta.length ? `<div class="lmeta" data-noi18n>${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>` : ""}</div></div>
-    ${d.skins?.length > 1 ? `<h3>Skins <span class="note" id="loreSkinN">(${d.skins.length - 1})</span></h3><div class="lskins">${d.skins.map((s, i) => `<button type="button" class="lsk${i ? "" : " on"}" data-skin="${s.num}" data-sname="${esc(s.name)}" data-sen="${esc(s.en || s.name)}"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${encodeURIComponent(id)}_${s.num}.jpg" alt="" loading="lazy" onerror="loreSkinGone(this)"><span data-noi18n>${esc(s.name)}</span></button>`).join("")}</div>` : ""}
+    <div class="lban" id="loreBan" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(id)}_0.jpg')">${d.skins?.length > 1 ? `<button type="button" class="lnav prev" data-skinstep="-1" title="Skin anterior" aria-label="Skin anterior">‹</button><button type="button" class="lnav next" data-skinstep="1" title="Skin següent" aria-label="Skin següent">›</button>` : ""}<span class="lskn" id="loreSkinName" data-noi18n></span><button type="button" class="lyt" id="loreYT" data-sen="${esc(d.name)}">▶ Com es veu al joc</button><div><h2 data-noi18n>${esc(d.name)}</h2><p data-noi18n>${esc(d.title)}</p><div class="lmeta">${fac ? `<button type="button" class="lfac" data-region="${fac}" style="--rgc:${LORE_REGIONS[fac].c}" title="Veure la regió al mapa">${esc(LORE_REGIONS[fac].n)}</button>` : ""}${meta.map(m => `<span data-noi18n>${esc(m)}</span>`).join("")}</div></div></div>
+    ${d.skins?.length > 1 ? `<h3>Skins <span class="note" id="loreSkinN">(${d.skins.length - 1})</span></h3><div class="lskins">${d.skins.map((s, i) => `<button type="button" class="lsk${i ? "" : " on"}" data-skin="${s.num}" data-sname="${esc(s.name)}" data-sen="${esc(s.en || s.name)}"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${encodeURIComponent(id)}_${s.num}.jpg" alt="" loading="lazy" onerror="loreSkinGone(this)"><span data-noi18n>${esc(s.name)}</span></button>`).join("")}</div><div id="loreChromas"></div>` : ""}
     ${d.quote ? `<blockquote data-noi18n>«${esc(d.quote)}»${d.quote_by ? `<small>— ${esc(d.quote_by)}</small>` : ""}</blockquote>` : ""}
     <h3>Relacions</h3><div id="loreLinks"><p class="note">Buscant amb qui té lligams (enemics, aliats, amors, família)…</p></div>
     <h3>Història</h3><div class="lbio" data-noi18n>${d.bio.map(t => `<p>${esc(t)}</p>`).join("")}</div>
     ${d.related?.length ? `<h3>Campions relacionats a la web de Riot</h3><div class="lrels">${d.related.map(r => chip(r.name)).join("")}</div>` : ""}
     <p class="note">${d.source === "universe" ? `Història oficial de Riot (Universe)${lang === "ca" ? ", en castellà: Riot no la publica en català" : ""}.${d.url ? ` <a href="${esc(d.url)}" target="_blank" rel="noopener">Obre-la a la web de Riot</a>` : ""}` : `Biografia curta oficial de Riot (Data Dragon): la web d'Universe no ha respost.`}</p></section>`;
-  i18nAll?.();
+  i18nAll?.(); const s0 = document.querySelector(".lsk.on"); if (s0) loreChromaRow(s0);
   let k; try { k = await (await fetch(`/api/lore/links?name=${encodeURIComponent(d.name || name)}&lang=${lang}&related=${encodeURIComponent((d.related || []).map(r => r.name).join(", "))}`, {cache: "no-store"})).json(); } catch (e) { k = {error: "l'app no respon"}; }
   if (loreCur !== name) return;
   const box = $("#loreLinks"); if (!box) return;
@@ -7149,6 +7175,86 @@ async function loreOpen(name, loreScroll = true){
   if (k.error) { box.innerHTML = `<p class="note warn">${esc(k.error)}</p>`; return; }
   box.innerHTML = `<div class="llinks">${k.links.map(l => `<div class="llink ${LORE_KIND[(l.kind || "").toLowerCase()] || ""}">${chip(l.champ)}<b data-noi18n>${esc(l.kind)}</b><p data-noi18n>${esc(l.text)}</p></div>`).join("")}</div><p class="note">Resum de la IA a partir del lore oficial; pot tenir errors.</p>`;
 }
+
+
+// ---------- Lore: chromas, the in-game video and the map of Runeterra ----------
+function loreChromaRow(b){
+  const box = $("#loreChromas"); if (!box) return;
+  const s = (loreData?.skins || []).find(x => String(x.num) === b.dataset.skin);
+  box.innerHTML = s?.chromas?.length ? `<h3>Chromes de ${esc(s.name)} <span class="note">(${s.chromas.length})</span></h3><div class="lchr">${s.chromas.map(c => `<figure><img src="${esc(c.img)}" alt="" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>${(c.colors || []).slice(0, 2).map(x => `<i style="background:${esc(x)}"></i>`).join("")}<span data-noi18n>${esc(c.name.replace(s.name, "").replace(/^\s*[\(\-–]\s*|\s*\)\s*$/g, "") || c.name)}</span></figcaption></figure>`).join("")}</div>` : "";
+}
+// the video of the skin in game, in the app (YouTube's player, no browser window)
+document.addEventListener("click", async e => {
+  const b = e.target.closest("#loreYT"); if (!b || !loreCur) return;
+  const skin = b.dataset.sen || loreCur, champ = loreData?.name || loreCur;
+  const m = document.createElement("div"); m.className = "lvid"; m.innerHTML = `<div class="lvbox"><button type="button" class="lvx" aria-label="Tanca">✕</button><div class="lvp"><p class="note">Buscant un vídeo de ${esc(skin)}…</p></div><p class="lvt" data-noi18n></p></div>`;
+  document.body.append(m);
+  const close = () => { m.remove(); document.removeEventListener("keydown", esc0); }, esc0 = ev => { if (ev.key === "Escape") close(); };
+  m.addEventListener("click", ev => { if (ev.target === m || ev.target.closest(".lvx")) close(); }); document.addEventListener("keydown", esc0);
+  let v; try { v = await (await fetch(`/api/lore/skinvid?champ=${encodeURIComponent(champ)}&skin=${encodeURIComponent(skin)}`, {cache: "no-store"})).json(); } catch (err) { v = {error: "l'app no respon"}; }
+  if (!m.isConnected) return;
+  const pl = m.querySelector(".lvp");
+  if (v.error || !v.id) { pl.innerHTML = `<p class="note warn">${esc(v.error || "no he trobat cap vídeo")}</p>`; return; }
+  pl.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&rel=0" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  m.querySelector(".lvt").textContent = `${v.title}${v.author ? " · " + v.author : ""}`;
+});
+// the regions: name, colour and where they sit on the map (a sketch of Runeterra, not to scale)
+const LORE_REGIONS = {
+  freljord: {n: "Freljord", c: "#8fc6e8", e: [[300, 95, 210, 62, -6], [170, 130, 90, 40, 10]]},
+  demacia: {n: "Demacia", c: "#d8c58a", e: [[180, 265, 95, 62, 0]]},
+  noxus: {n: "Noxus", c: "#c0483c", e: [[445, 255, 125, 70, -8]]},
+  ionia: {n: "Jònia", c: "#d98ab0", e: [[845, 200, 80, 72, 12], [905, 300, 30, 22, 0]]},
+  piltover: {n: "Piltover", c: "#d9a441", e: [[505, 362, 46, 24, 0]]},
+  zaun: {n: "Zaun", c: "#5fae6a", e: [[505, 415, 46, 24, 0]]},
+  bilgewater: {n: "Bilgewater", c: "#3f8fa3", e: [[800, 420, 52, 32, -10], [856, 446, 20, 14, 0]]},
+  "shadow-isles": {n: "Illes de l'Ombra", c: "#3fbfa6", e: [[915, 520, 52, 34, 8]]},
+  targon: {n: "Targon", c: "#8a7ed6", e: [[205, 455, 70, 58, 0]]},
+  shurima: {n: "Shurima", c: "#e0b35a", e: [[455, 510, 165, 70, 0]]},
+  ixtal: {n: "Ixtal", c: "#4caf7a", e: [[690, 470, 52, 38, 0]]},
+  void: {n: "El Buit", c: "#9b59b6", e: [[690, 565, 62, 30, 0]]},
+  "bandle-city": {n: "Ciutat de Bandle", c: "#f0d36a", box: [30, 560]},
+  runeterra: {n: "Sense regió", c: "#9aa5a8", box: [230, 560]},
+};
+const LORE_FAC_ALIAS = {"mount-targon": "targon", "the-void": "void", unaffiliated: "runeterra", bandle: "bandle-city", "bandlecity": "bandle-city", shadowisles: "shadow-isles"};
+// used when Riot's site doesn't answer: the region of each champion in the official lore
+const LORE_FAC_FB = {freljord: "Anivia Ashe Aurora Braum Gnar Gragas Lissandra Nunu Olaf Ornn Sejuani Trundle Tryndamere Udyr Volibear", demacia: "Fiora Galio Garen JarvanIV Kayle Lucian Lux Morgana Poppy Quinn Shyvana Sona Sylas Vayne XinZhao", noxus: "Ambessa Briar Cassiopeia Darius Draven Katarina Kled LeBlanc Mel Mordekaiser Rell Riven Samira Sion Swain Talon Vladimir", ionia: "Ahri Akali Hwei Irelia Ivern Jhin Karma Kayn Kennen LeeSin Lillia MasterYi Rakan Sett Shen Syndra Varus Wukong Xayah Yasuo Yone Yunara Zed", piltover: "Caitlyn Camille Ezreal Heimerdinger Jayce Orianna Seraphine Vi", zaun: "Blitzcrank DrMundo Ekko Janna Jinx Renata Singed Twitch Urgot Viktor Warwick Zac Zeri Ziggs", bilgewater: "Fizz Gangplank Graves Illaoi MissFortune Nautilus Nilah Pyke TahmKench TwistedFate", "shadow-isles": "Elise Gwen Hecarim Kalista Karthus Maokai Thresh Viego Yorick", targon: "Aphelios AurelionSol Diana Leona Pantheon Soraka Taric Zoe", shurima: "Akshan Amumu Azir KSante Naafiri Nasus Rammus Renekton Sivir Taliyah Xerath", ixtal: "Malphite Milio Neeko Nidalee Qiyana Rengar Skarner Zyra", void: "BelVeth ChoGath KaiSa Kassadin KhaZix KogMaw Malzahar RekSai VelKoz", "bandle-city": "Corki Lulu Rumble Teemo Tristana Veigar Vex Yuumi"};
+const LORE_FB = {}; for (const [r, s] of Object.entries(LORE_FAC_FB)) for (const c of s.split(" ")) LORE_FB[loreKey(c)] = r;
+let loreFactions = null;
+const loreNormFac = f => { const k = String(f || "").toLowerCase(); if (!k) return null; return LORE_REGIONS[k] ? k : LORE_FAC_ALIAS[k] || LORE_FAC_ALIAS[k.replace(/-/g, "")] || null; };
+function loreRegionOf(name, fac){
+  return loreNormFac(fac) || loreNormFac(loreFactions?.[loreKey(name)]) || loreNormFac(loreFactions?.[loreKey(champId(name))]) || LORE_FB[loreKey(name)] || "runeterra";
+}
+async function loreLoadFactions(){
+  if (loreFactions) return;
+  try { loreFactions = (await (await fetch("/api/lore/factions", {cache: "no-store"})).json()).champ || {}; } catch (e) { loreFactions = {}; }
+}
+async function loreMap(){
+  await loreLoadFactions();
+  const by = {}; for (const c of CHAMPS) (by[loreRegionOf(c)] ||= []).push(c);
+  const ell = ([x, y, rx, ry, rot]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})"/>`;
+  const regs = Object.entries(LORE_REGIONS).map(([k, r]) => {
+    const n = (by[k] || []).length, on = k === loreFac ? " on" : "";
+    if (r.box) return `<g class="lreg${on}" data-region="${k}" style="--rgc:${r.c}"><rect x="${r.box[0]}" y="${r.box[1]}" width="180" height="44" rx="10"/><text x="${r.box[0] + 90}" y="${r.box[1] + 21}">${esc(r.n)}</text><text class="ln" x="${r.box[0] + 90}" y="${r.box[1] + 37}">${n}</text></g>`;
+    const [x, y] = r.e[0];
+    return `<g class="lreg${on}" data-region="${k}" style="--rgc:${r.c}">${r.e.map(ell).join("")}<text x="${x}" y="${y - 2}">${esc(r.n)}</text><text class="ln" x="${x}" y="${y + 16}">${n}</text></g>`;
+  }).join("");
+  $("#loreMap").innerHTML = `<svg viewBox="0 0 1000 620" class="lmap" role="img" aria-label="Mapa de Runaterra"><defs><radialGradient id="lsea" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#16324a"/><stop offset="1" stop-color="#0a1620"/></radialGradient></defs><rect width="1000" height="620" rx="14" fill="url(#lsea)"/>${regs}</svg>`;
+  loreRegionList(by);
+}
+function loreRegionList(by){
+  const el = $("#loreRegion"); if (!loreFac) { el.innerHTML = `<p class="note">Clica una regió per veure'n els campions.</p>`; return; }
+  const r = LORE_REGIONS[loreFac], list = (by[loreFac] || []).slice().sort();
+  el.innerHTML = `<h3 style="color:${r.c}">${esc(r.n)} <span class="note">(${list.length})</span></h3><div class="loregrid">${list.map(c => `<button type="button" class="lch" data-lore="${esc(c)}"><img src="${ddChampImg(champId(c))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span data-noi18n>${esc(displayChamp(c))}</span></button>`).join("")}</div>`;
+}
+function loreSub(w){
+  document.querySelectorAll("[data-lsub]").forEach(b => b.setAttribute("aria-selected", b.dataset.lsub === w));
+  $("#loreListBox").hidden = w !== "list"; $("#loreMapBox").hidden = w !== "map";
+  if (w === "map") loreMap();
+}
+document.addEventListener("click", e => {
+  const s = e.target.closest("[data-lsub]"); if (s) { loreSub(s.dataset.lsub); return; }
+  const g = e.target.closest("[data-region]"); if (g) { loreFac = g.dataset.region; loreSub("map"); $("#loreTop").scrollIntoView({behavior: "smooth", block: "start"}); }
+});
 
 // ---------- OP.GG profile of a player ----------
 const OPGG_REG = {euw1: "euw", eun1: "eune", na1: "na", kr: "kr", br1: "br", la1: "lan", la2: "las", oc1: "oce", tr1: "tr", ru: "ru", jp1: "jp", ph2: "ph", sg2: "sg", th2: "th", tw2: "tw", vn2: "vn", me1: "me"};
