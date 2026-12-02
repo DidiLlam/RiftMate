@@ -1,7 +1,7 @@
 {
- "version": "3.1.4",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.4.exe",
- "size": 10662400,
- "sha256": "3e448e7cd6d1bc4284c841a4bf27be69840b4015c8b7b540cb0858c5daaa3d38",
- "notes": "- IA amb cerca: si cap model té quota, espera 30 minuts abans de tornar-ho a provar; els models que Google ja no serveix se salten\n- Registre més net: la consulta del rang cada 2 minuts ja no s'apunta quan va bé"
+ "version": "3.1.5",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.5.exe",
+ "size": 10662912,
+ "sha256": "b495f34d9d0fdcc6cf41102b7e883e49051bc74a5cb73695aa7a96b7fc4ad028",
+ "notes": "- MMR: l'estimació surt dels LP que guanyes i perds (com la gràfica); el rang de la gent de les partides ja no la tira avall quan puges"
 }
