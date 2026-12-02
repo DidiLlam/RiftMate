@@ -1,7 +1,7 @@
 {
- "version": "3.0.2",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.2.exe",
- "size": 10434560,
- "sha256": "a8d71d174f5c0cd526e939582af5c5349bc0f303197d9456803c4046bc426070",
- "notes": "- Nova pestanya Lore: tria qualsevol campió i veuràs la seva història oficial de Riot, la cita, la regió i les relacions (enemics, aliats, amors, família) explicades per la IA"
+ "version": "3.0.3",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.3.exe",
+ "size": 10439680,
+ "sha256": "9961cb18b7c54250d089b43f10b172efbe8560d1741286ecaf8770fd352ac94e",
+ "notes": "- Lore: galeria de totes les skins del campió (clica'n una i la veus en gran a dalt)\n- La pestanya s'obre amb el teu campió més jugat\n- Imatge de capçalera més gran"
 }
