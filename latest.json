@@ -1,7 +1,7 @@
 {
- "version": "3.1.1",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.1.exe",
- "size": 10656768,
- "sha256": "0dc0f14a82af661f842ea9c2298d482687eae133ecf071b75c178cb31f3a351e",
- "notes": "- Música: dins la partida segueix sonant més fluix i baixa gairebé del tot quan parla el coach\n- Opció al reproductor: durant la partida més fluix, parar o igual"
+ "version": "3.1.2",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.2.exe",
+ "size": 10659840,
+ "sha256": "00d556a4771090c16d02915670bc28d4c397cc247fa1b0a48d6013c9692cef41",
+ "notes": "- Compartir: nou menú amb «Avui» o «Les últimes 5/10/12 amb el campió que vulguis» (Solo/Duo)"
 }
