@@ -494,6 +494,7 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 .llinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.llink{border:1px solid var(--line);border-radius:10px;padding:10px;border-left:3px solid var(--accent)}
 .llink b{margin-left:8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}.llink p{margin:6px 0 0;font-size:.88rem;line-height:1.45}
 .llink.lk-bad{border-left-color:var(--loss)}.llink.lk-bad b{color:var(--loss)}.llink.lk-love{border-left-color:#e86aa6}.llink.lk-love b{color:#e86aa6}.llink.lk-fam{border-left-color:var(--soon)}.llink.lk-fam b{color:var(--soon)}
+.lore .lyt{position:absolute;right:14px;bottom:14px;z-index:1;background:#c4302b;color:#fff;font-weight:700;font-size:.82rem;padding:6px 12px;border-radius:8px;text-decoration:none}.lore .lyt:hover{background:#e0403a}
 .lore .lskn{position:absolute;right:14px;top:12px;z-index:1;background:#000a;color:#fff;font-size:.8rem;padding:3px 10px;border-radius:999px}.lore .lskn:empty{display:none}
 .lskins{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
 .lsk{flex:none;width:112px;background:none;border:2px solid transparent;border-radius:10px;padding:0;cursor:pointer;color:var(--muted);font-size:.72rem;scroll-snap-align:start;overflow:hidden}
@@ -1247,6 +1248,7 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "▶ Com es veu al joc": ["▶ Cómo se ve en el juego", "▶ How it looks in game"],
   "Lore": ["Lore", "Lore"],
   "Lore dels campions": ["Lore de los campeones", "Champion lore"],
   "Busca un campió": ["Busca un campeón", "Search a champion"],
@@ -7091,6 +7093,7 @@ document.addEventListener("click", e => {
   document.querySelectorAll(".lsk.on").forEach(x => x.classList.remove("on")); b.classList.add("on");
   const ban = $("#loreBan"); if (ban) ban.style.backgroundImage = `url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(champId(loreCur))}_${b.dataset.skin}.jpg')`;
   const n = $("#loreSkinName"); if (n) n.textContent = b.dataset.skin === "0" ? "" : b.dataset.sname;
+  const yt = $("#loreYT"); if (yt) yt.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${b.dataset.sen} skin spotlight league of legends`)}`;
   ban?.scrollIntoView({behavior: "smooth", block: "nearest"});
 });
 // the tab opens on your most played champion, not empty
@@ -7112,8 +7115,8 @@ async function loreOpen(name, loreScroll = true){
   const chip = n => { const c = loreFind(n); return c ? `<button type="button" class="lrel" data-lore="${esc(c)}"><img src="${ddChampImg(champId(c))}" alt="" onerror="this.style.visibility='hidden'"><span data-noi18n>${esc(displayChamp(c))}</span></button>` : `<span class="lrel" data-noi18n>${esc(n)}</span>`; };
   const meta = [d.faction ? d.faction.replace(/-/g, " ").replace(/^./, c => c.toUpperCase()) : "", ...(d.races || []), ...(d.roles || [])].filter(Boolean);
   el.innerHTML = `<section class="card lore">
-    <div class="lban" id="loreBan" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(id)}_0.jpg')"><span class="lskn" id="loreSkinName" data-noi18n></span><div><h2 data-noi18n>${esc(d.name)}</h2><p data-noi18n>${esc(d.title)}</p>${meta.length ? `<div class="lmeta" data-noi18n>${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>` : ""}</div></div>
-    ${d.skins?.length > 1 ? `<h3>Skins <span class="note">(${d.skins.length - 1})</span></h3><div class="lskins">${d.skins.map((s, i) => `<button type="button" class="lsk${i ? "" : " on"}" data-skin="${s.num}" data-sname="${esc(s.name)}"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${encodeURIComponent(id)}_${s.num}.jpg" alt="" loading="lazy" onerror="this.closest('.lsk').remove()"><span data-noi18n>${esc(s.name)}</span></button>`).join("")}</div>` : ""}
+    <div class="lban" id="loreBan" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(id)}_0.jpg')"><span class="lskn" id="loreSkinName" data-noi18n></span><a class="lyt" id="loreYT" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(`${d.name} skin spotlight league of legends`)}">▶ Com es veu al joc</a><div><h2 data-noi18n>${esc(d.name)}</h2><p data-noi18n>${esc(d.title)}</p>${meta.length ? `<div class="lmeta" data-noi18n>${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>` : ""}</div></div>
+    ${d.skins?.length > 1 ? `<h3>Skins <span class="note">(${d.skins.length - 1})</span></h3><div class="lskins">${d.skins.map((s, i) => `<button type="button" class="lsk${i ? "" : " on"}" data-skin="${s.num}" data-sname="${esc(s.name)}" data-sen="${esc(s.en || s.name)}"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${encodeURIComponent(id)}_${s.num}.jpg" alt="" loading="lazy" onerror="this.closest('.lsk').remove()"><span data-noi18n>${esc(s.name)}</span></button>`).join("")}</div>` : ""}
     ${d.quote ? `<blockquote data-noi18n>«${esc(d.quote)}»${d.quote_by ? `<small>— ${esc(d.quote_by)}</small>` : ""}</blockquote>` : ""}
     <h3>Relacions</h3><div id="loreLinks"><p class="note">Buscant amb qui té lligams (enemics, aliats, amors, família)…</p></div>
     <h3>Història</h3><div class="lbio" data-noi18n>${d.bio.map(t => `<p>${esc(t)}</p>`).join("")}</div>

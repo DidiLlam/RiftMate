@@ -25,6 +25,7 @@ type loreRel struct {
 type loreSkin struct {
 	Num  int    `json:"num"`
 	Name string `json:"name"`
+	En   string `json:"en,omitempty"` // the English name, to look up its videos
 }
 
 type loreInfo struct {
@@ -252,6 +253,17 @@ func loreHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			reply(loreInfo{Error: "no he pogut llegir la història (" + err.Error() + ")"})
 			return
+		}
+	}
+	if dloc != "en_US" && len(li.Skins) > 0 {
+		if en, err := loreDD(id, "en_US"); err == nil {
+			names := map[int]string{}
+			for _, k := range en.Skins {
+				names[k.Num] = k.Name
+			}
+			for i := range li.Skins {
+				li.Skins[i].En = names[li.Skins[i].Num]
+			}
 		}
 	}
 	li.At = time.Now().Unix()
