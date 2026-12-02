@@ -528,7 +528,7 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 #wm .wmt{margin:8px 2px 6px}#wm .wmt b{display:block;font-size:.95rem}#wm .wmt small{color:var(--muted);font-size:.76rem}
 #wm .wmb{display:flex;align-items:center;gap:6px}#wm .wmb button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);width:34px;height:30px;cursor:pointer}#wm .wmb button.pp{border-color:var(--accent)}
 #wm .wmb input{flex:1;min-width:0;accent-color:var(--accent)}
-#wm .wma{display:flex;gap:6px;align-items:center;font-size:.78rem;color:var(--muted);margin:8px 0 6px}
+#wm .wma select{flex:1;min-width:0;font-size:.76rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:2px}#wm .wma{display:flex;gap:6px;align-items:center;font-size:.78rem;color:var(--muted);margin:8px 0 6px}
 #wm .wml{max-height:200px;overflow:auto;display:flex;flex-direction:column;gap:2px}
 #wm .wml button{display:grid;grid-template-columns:38px 1fr;text-align:left;background:none;border:0;border-radius:6px;color:var(--fg);padding:4px 6px;cursor:pointer}
 #wm .wml button span{grid-row:span 2;color:var(--muted);font:.76rem var(--mono);align-self:center}#wm .wml button b{font-size:.82rem}#wm .wml button small{color:var(--muted);font-size:.7rem}
@@ -1284,6 +1284,10 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "Durant la partida": ["Durante la partida", "During a game"],
+  "més fluix (i baixa quan parla el coach)": ["más bajo (y baja cuando habla el coach)", "quieter (and lower while the coach talks)"],
+  "parar": ["parar", "stop"],
+  "igual": ["igual", "same"],
   "Música": ["Música", "Music"],
   "Següent": ["Siguiente", "Next"],
   "Anterior": ["Anterior", "Previous"],
@@ -7290,18 +7294,18 @@ document.addEventListener("click", e => {
 
 
 // ---------- Music: the Worlds anthems while the app is open (YouTube's player; paused during a game) ----------
-const wm = {songs: [], i: store.get("wmI", 0), vol: store.get("wmVol", 35), auto: store.get("wmAuto", true), player: null, ready: false, playing: false, gamePaused: false, open: false};
+const wm = {songs: [], i: store.get("wmI", 0), vol: store.get("wmVol", 35), auto: store.get("wmAuto", true), mode: store.get("wmMode", "duck"), curVol: -1, player: null, ready: false, playing: false, gamePaused: false, open: false};
 function wmUI(){
   let el = $("#wm"); if (!el) { el = document.createElement("div"); el.id = "wm"; document.body.append(el); }
   const s = wm.songs[wm.i];
   el.className = wm.open ? "open" : "";
   el.querySelector(".wmp") || (el.innerHTML = `<div class="wmp"><div class="wmv"><div id="wmYT"></div></div>
     <div class="wmc"><div class="wmt" data-noi18n></div><div class="wmb"><button type="button" data-wm="prev" title="Anterior">⏮</button><button type="button" data-wm="play" class="pp" title="Reprodueix / pausa">▶</button><button type="button" data-wm="next" title="Següent">⏭</button><input type="range" min="0" max="100" id="wmVol" title="Volum"></div>
-    <label class="wma"><input type="checkbox" id="wmAuto"> Sona en obrir l'app</label><div class="wml"></div></div></div>`);
+    <label class="wma"><input type="checkbox" id="wmAuto"> Sona en obrir l'app</label><label class="wma">Durant la partida <select id="wmMode"><option value="duck">més fluix (i baixa quan parla el coach)</option><option value="stop">parar</option><option value="same">igual</option></select></label><div class="wml"></div></div></div>`);
   el.querySelector(".wmt").innerHTML = s ? `<b>${esc(s.title)}</b><small>Mundials ${s.year} · ${esc(s.artist)}</small>` : `<small>Carregant les cançons…</small>`;
   el.querySelector(".pp").textContent = wm.playing ? "⏸" : "▶";
   $("#wmHead")?.classList.toggle("on", wm.playing);
-  $("#wmVol").value = wm.vol; $("#wmAuto").checked = wm.auto;
+  $("#wmVol").value = wm.vol; $("#wmAuto").checked = wm.auto; $("#wmMode").value = wm.mode;
   el.querySelector(".wml").innerHTML = wm.songs.map((x, i) => `<button type="button" data-wmi="${i}" class="${i === wm.i ? "on" : ""}"${x.id ? "" : " disabled"}><span>${x.year}</span><b data-noi18n>${esc(x.title)}</b><small data-noi18n>${esc(x.artist)}</small></button>`).join("");
 }
 function wmLoadAPI(){
@@ -7321,7 +7325,7 @@ async function wmStart(){
   wm.player = new YT.Player("wmYT", {width: 240, height: 135, videoId: wm.songs[wm.i].id,
     playerVars: {autoplay: 0, rel: 0, playsinline: 1, modestbranding: 1},
     events: {
-      onReady: () => { wm.ready = true; wm.player.setVolume(wm.vol); if (wm.auto && !game) wm.player.playVideo(); },
+      onReady: () => { wm.ready = true; wm.curVol = wm.vol; wm.player.setVolume(wm.vol); if (wm.auto && !game) wm.player.playVideo(); },
       onStateChange: e => { wm.playing = e.data === YT.PlayerState.PLAYING; if (e.data === YT.PlayerState.ENDED) wmGo(1); wmUI(); },
       onError: () => wmGo(1),   // a video that can't be played here: the next one
     }});
@@ -7344,14 +7348,18 @@ document.addEventListener("click", e => {
   else if (a === "play" && wm.ready) { wm.gamePaused = false; wm.playing ? wm.player.pauseVideo() : wm.player.playVideo(); }
 });
 document.addEventListener("click", e => { if (wm.open && !e.target.closest("#wm,#wmHead")) { wm.open = false; wmUI(); } });
-document.addEventListener("input", e => { if (e.target.id === "wmVol") { wm.vol = +e.target.value; store.set("wmVol", wm.vol); if (wm.ready) wm.player.setVolume(wm.vol); } });
-document.addEventListener("change", e => { if (e.target.id === "wmAuto") { wm.auto = e.target.checked; store.set("wmAuto", wm.auto); } });
-// silence during a game (the coach talks), and back after it
+document.addEventListener("input", e => { if (e.target.id === "wmVol") { wm.vol = +e.target.value; store.set("wmVol", wm.vol); } });
+document.addEventListener("change", e => { if (e.target.id === "wmAuto") { wm.auto = e.target.checked; store.set("wmAuto", wm.auto); }
+  if (e.target.id === "wmMode") { wm.mode = e.target.value; store.set("wmMode", wm.mode); } });
+// during a game: quieter, and almost silent while the coach talks (or stopped, or the same, as chosen); back after it
 setInterval(() => {
   if (!wm.ready) return;
-  if (game && wm.playing) { wm.player.pauseVideo(); wm.gamePaused = true; }
-  else if (!game && wm.gamePaused) { wm.gamePaused = false; wm.player.playVideo(); }
-}, 2000);
+  if (game && wm.mode === "stop") { if (wm.playing) { wm.player.pauseVideo(); wm.gamePaused = true; } return; }
+  if (wm.gamePaused && (!game || wm.mode !== "stop")) { wm.gamePaused = false; wm.player.playVideo(); }
+  const talking = typeof synth !== "undefined" && synth?.speaking;
+  const v = Math.round(!game || wm.mode === "same" ? wm.vol : wm.vol * (talking ? .12 : .45));
+  if (v !== wm.curVol) { wm.curVol = v; wm.player.setVolume(v); }
+}, 250);
 if (location.protocol.startsWith("http")) setTimeout(wmStart, 300);
 
 // ---------- OP.GG profile of a player ----------
