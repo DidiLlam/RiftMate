@@ -1,7 +1,7 @@
 {
- "version": "3.0.1",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.1.exe",
- "size": 10395648,
- "sha256": "b2b517f44aae30f4b63ec15de938564e9d56bbc7469d1c2829a81ac270d964f1",
- "notes": "- Imatge del dia: amb més de 6 partides, els campions passen a una segona fila a la mida normal i el rang va a la dreta"
+ "version": "3.0.2",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.0.2.exe",
+ "size": 10434560,
+ "sha256": "a8d71d174f5c0cd526e939582af5c5349bc0f303197d9456803c4046bc426070",
+ "notes": "- Nova pestanya Lore: tria qualsevol campió i veuràs la seva història oficial de Riot, la cita, la regió i les relacions (enemics, aliats, amors, família) explicades per la IA"
 }
