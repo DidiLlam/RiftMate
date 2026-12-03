@@ -1,7 +1,7 @@
 {
- "version": "3.1.5",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.5.exe",
- "size": 10662912,
- "sha256": "b495f34d9d0fdcc6cf41102b7e883e49051bc74a5cb73695aa7a96b7fc4ad028",
- "notes": "- MMR: l'estimació surt dels LP que guanyes i perds (com la gràfica); el rang de la gent de les partides ja no la tira avall quan puges"
+ "version": "3.1.6",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.6.exe",
+ "size": 10663936,
+ "sha256": "a7439f5eae9c946854b18cf5c03020b1a1f76a8424a931cce844e24bd66005e2",
+ "notes": "- Veu: els textos llargs es diuen frase a frase (el navegador tallava «L'última vegada contra…» i després la veu es quedava parada)\n- L'última vegada contra el rival: només la frase principal"
 }
