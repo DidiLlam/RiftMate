@@ -3019,6 +3019,15 @@ async function aiTranslate(text, lang){
   } catch (e) {} finally { clearTimeout(to); }
   return null;
 }
+// sentences of at most ~170 characters (a longer sentence is cut at a comma or a space)
+function sayChunks(t){
+  const out = [];
+  for (let s of String(t).split(/(?<=[.!?;])\s+/)) {
+    while (s.length > 170) { let k = s.lastIndexOf(", ", 170); if (k < 60) k = s.lastIndexOf(" ", 170); if (k < 60) k = 170; out.push(s.slice(0, k + 1).trim()); s = s.slice(k + 1).trim(); }
+    if (s) { if (out.length && out[out.length - 1].length + s.length < 150) out[out.length - 1] += " " + s; else out.push(s); }
+  }
+  return out.length ? out : [String(t)];
+}
 function sayPump(){
   // a game line still waiting when the game is over, or more than 40 s late (the voice was stuck, the report was
   // being read): it's no longer true, so it's dropped instead of said minutes later
@@ -3026,8 +3035,16 @@ function sayPump(){
   if (sayCur || !sayQ.length || reportSpeaking) return;
   if (Date.now() < sayHold) { setTimeout(sayPump, sayHold - Date.now() + 10); return; }
   if (sayQ[0].wait) return;   // the first one is still being translated: it keeps its turn
-  const item = sayQ.shift(), text = item.t, c = speechChoice();
-  const u = new SpeechSynthesisUtterance(speechText(item.done ? text : tr(text, 0, c.lang)));
+  const item = sayQ.shift(), c = speechChoice();
+  // a long text is said one sentence at a time: the browser's voices cut a long utterance short without saying it
+  // ended (the "last time against Ekko" was never heard, and the voice then stood still and the rivals were dropped)
+  let full = item.done ? item.t : tr(item.t, 0, c.lang);
+  if (full.length > 170) {
+    const parts = sayChunks(full);
+    if (parts.length > 1) { full = parts[0]; sayQ.unshift(...parts.slice(1).map((t, i, a) => ({t, done: true, live: item.live, at: Date.now() + 1, cb: i === a.length - 1 ? item.cb : null}))); item.cb = null; }
+  }
+  const text = full;
+  const u = new SpeechSynthesisUtterance(speechText(text));
   if (c.voice) { u.voice = c.voice; u.lang = c.voice.lang; } else u.lang = {ca: "ca-ES", es: "es-ES", en: "en-US"}[c.lang];
   let started = false, t1 = 0, t2 = 0;
   const done = e => { if (sayCur !== u) return; clearTimeout(t1); clearTimeout(t2); sayCur = null; item.cb?.(e?.error ? "error " + e.error : "end"); setTimeout(sayPump, 0); };
@@ -6312,7 +6329,7 @@ function showMatchup(mine, opp){
   const bv = benchVsText(mine, opp);
   if (bv) { lines.push(`<p>${esc(bv)}</p>`); if (!/\((1|2) partid/.test(bv)) say.push(bv); }   // spoken only with 3 games or more
   { const last = histCache.find(r => !r.error && r.opponent && norm(r.opponent) === norm(opp) && (r.video?.summary || r.ai_review));
-    if (last) { const l = last.video?.summary || String(last.ai_review).split(/(?<=\.)\s/)[0];
+    if (last) { const l = String(last.video?.summary || last.ai_review).split(/(?<=[.!?])\s/)[0];
       lines.push(`<p><b>L'última vegada contra ${esc(opp)}</b> (${esc(String(last.date).slice(0, 10))}, ${esc(last.result || "")}): ${esc(l)}</p>`);
       say.push(`L'última vegada contra ${opp}: ${l}`); } }
   if (!lines.length) lines.push(`<p class="note">Encara no hi ha dades d'aquest enfrontament. Es guardaran a partir d'aquesta partida.</p>`);
