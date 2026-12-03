@@ -491,7 +491,7 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
 .lore .lbio p{line-height:1.6;margin:0 0 10px}
 .lrels{display:flex;gap:6px;flex-wrap:wrap}.lrel{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;color:var(--fg);cursor:pointer;font-size:.82rem}
 .lrel img{width:24px;height:24px;border-radius:50%}span.lrel{padding:3px 10px;cursor:default}button.lrel:hover{border-color:var(--accent)}
-.llinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.llink{border:1px solid var(--line);border-radius:10px;padding:10px;border-left:3px solid var(--accent)}
+.lsubh{margin:16px 0 8px;font-size:.95rem}.llinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.llink{border:1px solid var(--line);border-radius:10px;padding:10px;border-left:3px solid var(--accent)}
 .llink b{margin-left:8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}.llink p{margin:6px 0 0;font-size:.88rem;line-height:1.45}
 .llink.lk-bad{border-left-color:var(--loss)}.llink.lk-bad b{color:var(--loss)}.llink.lk-love{border-left-color:#e86aa6}.llink.lk-love b{color:#e86aa6}.llink.lk-fam{border-left-color:var(--soon)}.llink.lk-fam b{color:var(--soon)}
 .lore .lyt{position:absolute;right:14px;bottom:14px;z-index:1;background:#c4302b;color:#fff;font-weight:700;font-size:.82rem;padding:6px 12px;border-radius:8px;text-decoration:none}.lore .lyt:hover{background:#e0403a}
@@ -1286,6 +1286,12 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "Què són l'un per l'altre": ["Qué son el uno para el otro", "What they are to each other"],
+  "(resum de la IA)": ["(resumen de la IA)", "(AI summary)"],
+  "web de Riot": ["web de Riot", "Riot's site"],
+  "Riot el posa com a relacionat; la història d'aquí no l'esmenta (surt als relats curts).": ["Riot lo pone como relacionado; esta historia no lo menciona (sale en los relatos cortos).", "Riot lists them as related; this story doesn't mention them (they're in the short stories)."],
+  "Frases de la història oficial de Riot on surt cada campió.": ["Frases de la historia oficial de Riot donde sale cada campeón.", "Sentences of Riot's official story where each champion appears."],
+  "La història oficial no esmenta cap altre campió.": ["La historia oficial no menciona a ningún otro campeón.", "The official story doesn't mention any other champion."],
   "Compartir ▾": ["Compartir ▾", "Share ▾"],
   "Avui": ["Hoy", "Today"],
   "Les últimes": ["Las últimas", "The last"],
@@ -7236,17 +7242,36 @@ async function loreOpen(name, loreScroll = true){
     <div class="lban" id="loreBan" style="background-image:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(id)}_0.jpg')">${d.skins?.length > 1 ? `<button type="button" class="lnav prev" data-skinstep="-1" title="Skin anterior" aria-label="Skin anterior">‹</button><button type="button" class="lnav next" data-skinstep="1" title="Skin següent" aria-label="Skin següent">›</button>` : ""}<span class="lskn" id="loreSkinName" data-noi18n></span><button type="button" class="lyt" id="loreYT" data-sen="${esc(d.name)}">▶ Com es veu al joc</button><div><h2 data-noi18n>${esc(d.name)}</h2><p data-noi18n>${esc(d.title)}</p><div class="lmeta">${fac ? `<button type="button" class="lfac" data-region="${fac}" style="--rgc:${LORE_REGIONS[fac].c}" title="Veure la regió al mapa">${esc(LORE_REGIONS[fac].n)}</button>` : ""}${meta.map(m => `<span data-noi18n>${esc(m)}</span>`).join("")}</div></div></div>
     ${d.skins?.length > 1 ? `<h3>Skins <span class="note" id="loreSkinN">(${d.skins.length - 1})</span></h3><div class="lskins">${d.skins.map((s, i) => `<button type="button" class="lsk${i ? "" : " on"}" data-skin="${s.num}" data-sname="${esc(s.name)}" data-sen="${esc(s.en || s.name)}"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${encodeURIComponent(id)}_${s.num}.jpg" alt="" loading="lazy" onerror="loreSkinGone(this)"><span data-noi18n>${esc(s.name)}</span></button>`).join("")}</div><div id="loreChromas"></div>` : ""}
     ${d.quote ? `<blockquote data-noi18n>«${esc(d.quote)}»${d.quote_by ? `<small>— ${esc(d.quote_by)}</small>` : ""}</blockquote>` : ""}
-    <h3>Relacions</h3><div id="loreLinks"><p class="note">Buscant amb qui té lligams (enemics, aliats, amors, família)…</p></div>
+    <h3>Relacions</h3>${loreOfficialRel(d, name, chip)}<div id="loreLinks"></div>
     <h3>Història</h3><div class="lbio" data-noi18n>${d.bio.map(t => `<p>${esc(t)}</p>`).join("")}</div>
-    ${d.related?.length ? `<h3>Campions relacionats a la web de Riot</h3><div class="lrels">${d.related.map(r => chip(r.name)).join("")}</div>` : ""}
     <p class="note">${d.source === "universe" ? `Història oficial de Riot (Universe)${lang === "ca" ? ", en castellà: Riot no la publica en català" : ""}.${d.url ? ` <a href="${esc(d.url)}" target="_blank" rel="noopener">Obre-la a la web de Riot</a>` : ""}` : `Biografia curta oficial de Riot (Data Dragon): la web d'Universe no ha respost.`}</p></section>`;
   i18nAll?.(); const s0 = document.querySelector(".lsk.on"); if (s0) loreChromaRow(s0);
   let k; try { k = await (await fetch(`/api/lore/links?name=${encodeURIComponent(d.name || name)}&lang=${lang}&related=${encodeURIComponent((d.related || []).map(r => r.name).join(", "))}`, {cache: "no-store"})).json(); } catch (e) { k = {error: "l'app no respon"}; }
   if (loreCur !== name) return;
   const box = $("#loreLinks"); if (!box) return;
   if (k.error === "busy") { setTimeout(() => loreCur === name && loreOpen(name), 6000); return; }
-  if (k.error) { box.innerHTML = `<p class="note warn">${esc(k.error)}</p>`; return; }
-  box.innerHTML = `<div class="llinks">${k.links.map(l => `<div class="llink ${LORE_KIND[(l.kind || "").toLowerCase()] || ""}">${chip(l.champ)}<b data-noi18n>${esc(l.kind)}</b><p data-noi18n>${esc(l.text)}</p></div>`).join("")}</div><p class="note">Resum de la IA a partir del lore oficial; pot tenir errors.</p>`;
+  if (k.error) return;   // without the AI, the official relations above are enough
+  box.innerHTML = `<h4 class="lsubh">Què són l'un per l'altre <span class="note">(resum de la IA)</span></h4><div class="llinks">${k.links.map(l => `<div class="llink ${LORE_KIND[(l.kind || "").toLowerCase()] || ""}">${chip(l.champ)}<b data-noi18n>${esc(l.kind)}</b><p data-noi18n>${esc(l.text)}</p></div>`).join("")}</div><p class="note">Resum de la IA a partir del lore oficial; pot tenir errors.</p>`;
+}
+// the relations from Riot's own text: every champion the official story names (and the ones Riot's site lists as
+// related), each with the sentences of the story that speak of them. No AI: it's what Riot wrote.
+function loreOfficialRel(d, name, chip){
+  const sents = d.bio.flatMap(p => p.split(/(?<=[.!?…])\s+/));
+  const me = loreKey(name), rel = new Set((d.related || []).map(r => loreKey(r.name)));
+  const L = "A-Za-zÀ-ÿ'";
+  const found = [];
+  for (const c of CHAMPS) {
+    if (loreKey(c) === me) continue;
+    const words = [displayChamp(c), c].concat(c.includes(" ") && c.split(" ")[0].length >= 4 ? [c.split(" ")[0]] : []);
+    const alts = [...new Set(words)].map(w => w.replace(/[.*+?^$()|[\]\\]/g, "\\$&")).join("|");
+    const re = new RegExp("(?<![" + L + "])(" + alts + ")(?![" + L + "])");
+    // a two-letter name at the start of a sentence is a word ("Vi la ciudad"), not the champion
+    const hits = sents.filter(s => { const m = s.match(re); return m && !(m[1].length <= 2 && m.index === 0 && !new RegExp(re.source).test(s.slice(3))); });
+    if (hits.length || rel.has(loreKey(c))) found.push({c, hits, rel: rel.has(loreKey(c))});
+  }
+  if (!found.length) return `<p class="note">La història oficial no esmenta cap altre campió.</p>`;
+  found.sort((a, b) => (b.rel - a.rel) || (b.hits.length - a.hits.length));
+  return `<div class="llinks">${found.map(f => `<div class="llink">${chip(f.c)}${f.rel ? `<b>web de Riot</b>` : ""}${f.hits.length ? f.hits.slice(0, 2).map(s => `<p data-noi18n>«${esc(s)}»</p>`).join("") : `<p class="note">Riot el posa com a relacionat; la història d'aquí no l'esmenta (surt als relats curts).</p>`}</div>`).join("")}</div><p class="note">Frases de la història oficial de Riot on surt cada campió.</p>`;
 }
 
 
