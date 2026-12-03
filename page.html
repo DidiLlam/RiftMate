@@ -2997,10 +2997,13 @@ function speak(text, cb){
   $("#status").textContent = text;
   if (!synth) { cb?.("no"); return; }
   const lang = speechChoice().lang, miss = lang !== "ca" && aiHasKey ? untranslated(text, lang) : "";
-  const live = !!game, at = Date.now();
-  if (!miss) { sayQ.push({t: text, cb, live, at}); sayPump(); return; }
+  const live = !!game, at = Date.now(), gt = gtNow();
+  // the briefing at the start of a game (matchup, rivals, your team, the plan) can wait two minutes: nothing happens
+  // that early, and with 40 s most of it was dropped as late
+  const brief = live && (gt == null || gt < 60);
+  if (!miss) { sayQ.push({t: text, cb, live, at, brief}); sayPump(); return; }
   // a sentence without a translation: the AI translates it first (at most 4 s), so a Spanish voice doesn't read Catalan
-  const item = {t: text, cb, wait: true, live, at}; sayQ.push(item);
+  const item = {t: text, cb, wait: true, live, at, brief}; sayQ.push(item);
   aiTranslate(text, lang).then(t => { if (t) { item.t = t; item.done = true; } }).finally(() => { item.wait = false; sayPump(); });
 }
 // the sentences of a text that the app's own translations don't cover (and that look Catalan)
@@ -3031,7 +3034,7 @@ function sayChunks(t){
 function sayPump(){
   // a game line still waiting when the game is over, or more than 40 s late (the voice was stuck, the report was
   // being read): it's no longer true, so it's dropped instead of said minutes later
-  while (sayQ.length && sayQ[0].live && !sayQ[0].wait && (!game || Date.now() - sayQ[0].at > 40000)) { const o = sayQ.shift(); plog(`Coach (no dit, tard): ${o.t}`); o.cb?.("stale"); }
+  while (sayQ.length && sayQ[0].live && !sayQ[0].wait && (!game || Date.now() - sayQ[0].at > (sayQ[0].brief ? 120000 : 40000))) { const o = sayQ.shift(); plog(`Coach (no dit, tard): ${o.t}`); o.cb?.("stale"); }
   if (sayCur || !sayQ.length || reportSpeaking) return;
   if (Date.now() < sayHold) { setTimeout(sayPump, sayHold - Date.now() + 10); return; }
   if (sayQ[0].wait) return;   // the first one is still being translated: it keeps its turn
@@ -3041,7 +3044,7 @@ function sayPump(){
   let full = item.done ? item.t : tr(item.t, 0, c.lang);
   if (full.length > 170) {
     const parts = sayChunks(full);
-    if (parts.length > 1) { full = parts[0]; sayQ.unshift(...parts.slice(1).map((t, i, a) => ({t, done: true, live: item.live, at: Date.now() + 1, cb: i === a.length - 1 ? item.cb : null}))); item.cb = null; }
+    if (parts.length > 1) { full = parts[0]; sayQ.unshift(...parts.slice(1).map((t, i, a) => ({t, done: true, live: item.live, brief: item.brief, at: Date.now() + 1, cb: i === a.length - 1 ? item.cb : null}))); item.cb = null; }
   }
   const text = full;
   const u = new SpeechSynthesisUtterance(speechText(text));
