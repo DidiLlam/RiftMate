@@ -1,7 +1,7 @@
 {
- "version": "3.1.7",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.7.exe",
- "size": 10664448,
- "sha256": "365a05bbcce29e4dc2a85d693f8a762b04641ec911e46eedc741ebcc41e17faf",
- "notes": "- Veu: el que diu el coach a l'inici de la partida (enfrontament, rivals, el teu equip, duels i el pla de la IA) pot esperar fins a 2 minuts; abans se'n perdia la meitat"
+ "version": "3.1.8",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.8.exe",
+ "size": 10667008,
+ "sha256": "6cafbf88734040cfbca9af0ecdc887bcb78ffea782fcdadf28ad0966ef97a883",
+ "notes": "- Lore: les relacions surten de la història oficial de Riot (els campions que s'hi esmenten, amb les frases on surten); el resum de la IA només s'afegeix a sota si hi ha peticions"
 }
