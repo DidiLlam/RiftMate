@@ -1,7 +1,7 @@
 {
- "version": "3.1.8",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.8.exe",
- "size": 10667008,
- "sha256": "6cafbf88734040cfbca9af0ecdc887bcb78ffea782fcdadf28ad0966ef97a883",
- "notes": "- Lore: les relacions surten de la història oficial de Riot (els campions que s'hi esmenten, amb les frases on surten); el resum de la IA només s'afegeix a sota si hi ha peticions"
+ "version": "3.1.9",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.1.9.exe",
+ "size": 10714112,
+ "sha256": "9b4b960d00f626d41e6beff350f0abfd1bd483d690dd34e4070c9a84081a75c7",
+ "notes": "- Mòbil: avís quan salta la partida amb botons Acceptar / Rebutjar (app ntfy), i avís quan et toca banejar o triar\n- Selecció de campions des del mòbil (pantalla del mòbil a la wifi de casa): bans, pick, encanteris i runes"
 }
