@@ -719,6 +719,10 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
     <table class="wtab hk"><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>5</kbd></td><td>Flash del top, jungla, mig, ADC i suport rivals</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>5</kbd></td><td>L'altre encanteri (Ignite, Teleport, Heal…)</td></tr></tbody></table>
     <p class="note">Si tornes a prémer la mateixa drecera mentre el temporitzador corre, el cancel·la. Sona un to per confirmar-ho.</p></section>
+  <section class="card" data-g="partida" id="qpCard"><h2>Acceptar i triar des del mòbil</h2>
+    <label class="ph-item" for="cQP"><input type="checkbox" id="cQP"><span>Avisa'm al mòbil quan salti la partida, amb botons per acceptar-la o rebutjar-la</span></label>
+    <div id="qpBody"></div>
+    <p class="note">Funciona a qualsevol lloc (també fora de casa) amb l'app gratuïta <b>ntfy</b> al mòbil. Per fer els bans, el pick, els encanteris i les runes des del mòbil, activa també el mòbil com a segona pantalla (a sota): l'avís portarà un botó per obrir-la, i allà tens la selecció de campions. Això només va a la wifi de casa.</p></section>
   <section class="card" data-g="partida" id="mobCard"><h2>El mòbil com a segona pantalla</h2>
     <label class="ph-item" for="cMobile"><input type="checkbox" id="cMobile"><span>Veure els temporitzadors al mòbil (a la mateixa wifi de casa)</span></label>
     <div id="mobBody" class="mob"></div>
@@ -1286,6 +1290,10 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "Acceptar i triar des del mòbil": ["Aceptar y elegir desde el móvil", "Accept and pick from your phone"],
+  "Avisa'm al mòbil quan salti la partida, amb botons per acceptar-la o rebutjar-la": ["Avísame en el móvil cuando salte la partida, con botones para aceptarla o rechazarla", "Notify my phone when a game is found, with buttons to accept or decline"],
+  "Enviar un avís de prova": ["Enviar un aviso de prueba", "Send a test notification"],
+  "Canviar el tema": ["Cambiar el tema", "Change the topic"],
   "Què són l'un per l'altre": ["Qué son el uno para el otro", "What they are to each other"],
   "(resum de la IA)": ["(resumen de la IA)", "(AI summary)"],
   "web de Riot": ["web de Riot", "Riot's site"],
@@ -2452,6 +2460,25 @@ let qrP = null;
 function loadQR(){ if (window.QRCode) return Promise.resolve(true);
   return qrP ??= new Promise(res => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; s.onload = () => res(!!window.QRCode); s.onerror = () => { qrP = null; res(false); }; document.head.appendChild(s); }); }
 $("#cMobile")?.addEventListener("change", e => mobRefresh(`?on=${e.target.checked ? 1 : 0}`));
+// ---------- the queue on the phone (ntfy) ----------
+async function qpRefresh(post){
+  let st = null; try { st = await (await fetch("/api/queuephone" + (post || ""), {method: post ? "POST" : "GET", cache: "no-store"})).json(); } catch (e) { return; }
+  const cb = $("#cQP"); if (cb) cb.checked = !!st.on;
+  const el = $("#qpBody"); if (!el) return;
+  if (!st.on) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="mobq"><div id="qpQR"></div><div>
+    <p>1. Instal·la l'app <b>ntfy</b> al mòbil (Google Play o App Store, gratis).</p>
+    <p>2. A ntfy, prem <b>+</b> i subscriu-te a aquest tema (o escaneja el codi):</p>
+    <p><code data-noi18n>${esc(st.topic)}</code></p>
+    <p>3. Prova-ho: <button class="b" type="button" id="qpTest">Enviar un avís de prova</button></p>
+    ${st.error ? `<p class="warn">${esc(st.error)}</p>` : ""}${st.last ? `<p class="note">Últim: ${esc(st.last.replace("accepted", "acceptada a les").replace("declined", "rebutjada a les"))}</p>` : ""}
+    <button class="b" type="button" id="qpNew">Canviar el tema</button></div></div>`;
+  loadQR().then(ok => { const q = $("#qpQR"); if (ok && q) { q.innerHTML = ""; new QRCode(q, {text: st.url, width: 150, height: 150, colorDark: "#000", colorLight: "#fff"}); } });
+}
+$("#cQP")?.addEventListener("change", e => qpRefresh(`?on=${e.target.checked ? 1 : 0}`));
+document.addEventListener("click", e => { if (e.target.id === "qpTest") qpRefresh("?test=1"); if (e.target.id === "qpNew") qpRefresh("?new=1"); });
+qpRefresh();
+
 document.addEventListener("click", e => { if (e.target.id === "mobNew") mobRefresh("?new=1"); });
 // what the phone and the overlay show: the enemy rows with their two spells and the objectives, every second
 const LANE_NAMES = ["Top", "Jungla", "Mig", "ADC", "Suport"];

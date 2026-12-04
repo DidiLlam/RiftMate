@@ -111,6 +111,21 @@ func mobileStart() {
 		hotkeyPushFrom(row, kind, "phone")
 		w.WriteHeader(204)
 	})
+	guard := func(h http.HandlerFunc, post bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if !ok(r) || (post && r.Method != http.MethodPost) {
+				http.Error(w, "no", 403)
+				return
+			}
+			mobMu.Lock()
+			mobSeenAt = time.Now()
+			mobMu.Unlock()
+			h(w, r)
+		}
+	}
+	mux.HandleFunc("/m/cs", guard(mobileCSState, false))
+	mux.HandleFunc("/m/cs/do", guard(mobileCSDo, true))
+	mux.HandleFunc("/m/icon", guard(mobileIcon, false))
 	go http.Serve(ln, mux)
 	logf("Mòbil: escoltant a la xarxa de casa (%v, port %d)", lanIPs(), mobPort)
 }
