@@ -1,0 +1,149 @@
+<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RiftMate</title>
+<style>
+:root{--bg:#0c1311;--panel:#141e1b;--fg:#e6eeeb;--muted:#8fa39c;--line:#26332f;--orange:#ff8f3a;--ready:#2fc49c;--gold:#d6aa5a;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px 14px 40px}
+h1{font-size:1.15rem;margin:0 0 14px;display:flex;align-items:center;gap:8px}h1 i{color:var(--gold);font-style:normal}h1 small{margin-left:auto;font-size:.75rem;color:var(--muted);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:1.1rem;display:flex;justify-content:space-between;align-items:baseline}.card h2 small{color:var(--orange);font-variant-numeric:tabular-nums;font-size:1rem}
+p{margin:6px 0}.muted{color:var(--muted)}.ok{color:var(--ready)}.warn{color:var(--orange)}
+button{border:0;border-radius:12px;padding:12px 14px;font:700 1rem system-ui;background:#1d2a26;color:var(--fg)}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0c1311;color:var(--fg);font-size:1rem}
+.big{display:flex;gap:10px}.big button{flex:1;padding:22px 8px;font-size:1.2rem}.acc{background:#1f8f6e;color:#fff}.dec{background:#3a2323;color:#ff9a9a}
+.tm{display:flex;gap:6px;margin:6px 0;align-items:center}.tm b{font-size:.7rem;color:var(--muted);width:46px;flex:none}
+.tm img,.tm i{width:36px;height:36px;border-radius:8px;background:#0008;display:inline-block}.tm img.h{opacity:.45}.tm img.me{outline:2px solid var(--orange)}.tm img.x{filter:grayscale(1) brightness(.6)}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;max-height:48vh;overflow:auto;margin-top:8px}
+.gr button{padding:4px;background:none;color:var(--muted);font-size:.66rem;font-weight:600;border:2px solid transparent;min-width:0}.gr button img{width:100%;aspect-ratio:1;border-radius:10px;display:block}
+.gr button.sel{border-color:var(--orange);color:var(--fg)}
+.lock{width:100%;margin-top:10px;padding:16px;font-size:1.1rem;background:var(--orange);color:#1a0f05}.lock:disabled{opacity:.35}
+.sp{display:flex;gap:8px}.sp select{flex:1;padding:12px;border-radius:10px;background:#0c1311;color:var(--fg);border:1px solid var(--line);font-size:1rem}
+.pg{display:flex;flex-direction:column;gap:6px;margin-top:8px}.pg button{text-align:left}.pg button.cur{outline:2px solid var(--ready)}
+.chal{width:100%;background:#2c3f6b;color:#fff}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.sw{display:flex;align-items:center;gap:10px}.sw input{width:22px;height:22px}
+.wait{text-align:center;padding:30px 10px}.wait b{display:block;font-size:1.2rem;margin-bottom:6px}
+.upd{background:#2c3f6b;border-color:#3d5694}
+</style></head><body>
+<h1><i>⬡</i> RiftMate <small id="st"></small></h1>
+<div id="upd"></div>
+<div id="app"></div>
+<script>
+const BASE = (!window.RM && new URLSearchParams(location.search).get("base")) || "https://ntfy.sh";   // ?base= only for tests in a browser
+const RMb = window.RM || {topic: () => localStorage.getItem("topic") || "", setTopic: t => localStorage.setItem("topic", t), listening: () => true, setListening: () => {}, vibrate: () => {}, version: () => 0, open: u => window.open(u), batteryOk: () => true, askBattery: () => {}};
+const SP = {4: "Flash", 14: "Ignite", 12: "Teleport", 7: "Heal", 3: "Exhaust", 21: "Barrier", 6: "Ghost", 1: "Cleanse", 11: "Smite"};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const $ = s => document.querySelector(s);
+let topic = RMb.topic(), cs = null, csAt = 0, champs = {}, ver = "", sel = 0, selType = "", msg = "", typing = false, es = null, lastSeen = 0;
+
+// the champions (names and pictures), from Riot's Data Dragon; kept for the next time
+async function loadChamps(){
+  try { const c = JSON.parse(localStorage.getItem("champs") || "null"); if (c && c.ver) { champs = c.map; ver = c.ver; } } catch (e) {}
+  try {
+    const v = (await (await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json())[0];
+    if (v !== ver) {
+      const d = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${v}/data/es_ES/champion.json`)).json();
+      const map = {}; for (const c of Object.values(d.data)) map[c.key] = {id: c.id, n: c.name};
+      champs = map; ver = v; localStorage.setItem("champs", JSON.stringify({ver, map}));
+    }
+  } catch (e) {}
+  draw();
+}
+const cName = k => champs[k]?.n || ("#" + k);
+const img = (k, cls) => k > 0 && champs[k] ? `<img class="${cls || ""}" src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${champs[k].id}.png" alt="">` : `<i></i>`;
+
+function send(o){ if (o?.a !== "state") RMb.vibrate(); return fetch(`${BASE}/${topic}-r`, {method: "POST", body: typeof o === "string" ? o : JSON.stringify(o)}).catch(() => { msg = "No hi ha connexió."; draw(); }); }
+
+// what the computer says ("<topic>-s"): the champion select, and the answers to what you did
+function listen(){
+  if (es) es.close();
+  if (!topic) return;
+  es = new EventSource(`${BASE}/${topic}-s/sse?since=3m`);
+  es.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.event && m.event !== "message") return;
+    let d; try { d = JSON.parse(m.message); } catch (e) { return; }
+    lastSeen = Date.now();
+    if (d.t === "res") {
+      msg = d.ok ? "Fet." : d.why === "no_data" ? "No tinc partides de Challengers d'aquest campió." : (d.runes === false && d.runes_why === "full") ? "El client no té cap pàgina de runes lliure: esborra'n una." : "No s'ha pogut: " + (d.why || "?");
+      if (d.a === "challenger" && d.ok) msg = d.runes ? "Runes dels Challengers posades." : msg;
+    } else if (d.at && (!csAt || d.at >= csAt)) { cs = d; csAt = d.at; if (cs.phase !== "ChampSelect") { sel = 0; selType = ""; } }
+    draw();
+  };
+  es.onerror = () => { $("#st").textContent = "reconnectant…"; };
+  es.onopen = () => { $("#st").textContent = ""; };
+}
+// the app comes back to the front: what's happening now
+window.rmWake = () => { topic = RMb.topic(); if (topic) { if (!es || es.readyState === 2) listen(); send({a: "state"}); } draw(); };
+
+function pair(){
+  const t = $("#tp").value.trim();
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(t)) { msg = "Aquest tema no és vàlid."; draw(); return; }
+  RMb.setTopic(t); topic = t; listen(); send({a: "state"}); draw();
+}
+function unpair(){ if (confirm("Desvincular aquest ordinador?")) { RMb.setTopic(""); localStorage.removeItem("topic"); topic = ""; if (es) es.close(); draw(); } }
+
+function draw(){
+  const el = $("#app");
+  if (!topic) {
+    el.innerHTML = `<div class="card"><h2>Vincula'l amb el teu ordinador</h2>
+      <p>1. A l'ordinador, obre RiftMate → <b>Ajustos</b> → <b>Acceptar i triar des del mòbil</b> i activa-ho.</p>
+      <p>2. Escaneja el codi <b>"Vincular l'app"</b> amb la càmera del mòbil, o escriu aquí el tema que hi surt:</p>
+      <input id="tp" placeholder="riftmate-q-…" autocapitalize="off" autocorrect="off"><p></p><button class="lock" onclick="pair()">Vincular</button>
+      ${msg ? `<p class="warn">${esc(msg)}</p>` : ""}</div>`;
+    return;
+  }
+  if (typing) return;   // don't redraw under the finger while searching
+  const phase = cs?.phase || "";
+  let h = "";
+  if (phase === "ReadyCheck") {
+    h = `<div class="card"><h2>Partida trobada!</h2><div class="big"><button class="acc" onclick="send('accept')">Acceptar</button><button class="dec" onclick="send('decline')">Rebutjar</button></div></div>`;
+  } else if (phase === "ChampSelect") {
+    const a = cs.turn || cs.next, mine = !!cs.turn, me = cs.me || {}, tp = a ? (a.type === "ban" ? "banejar" : "triar") : "";
+    const left = cs.left > 0 ? Math.max(0, Math.round(cs.left - (Date.now() - cs.at) / 1000)) : 0;
+    h = `<div class="card"><h2><span>${mine ? "Et toca " + tp : a ? "Després et toca " + tp : me.k && !me.hover ? "Campió triat" : "Selecció de campions"}</span><small id="left">${left ? left + " s" : ""}</small></h2>`;
+    h += `<div class="tm"><b>Equip</b>${(cs.team || []).map(p => img(p.k, (p.hover ? "h " : "") + (p.me ? "me" : ""))).join("")}</div>`;
+    h += `<div class="tm"><b>Rivals</b>${(cs.enemy || []).map(p => img(p.k)).join("")}</div>`;
+    if ((cs.bans || []).length) h += `<div class="tm"><b>Bans</b>${cs.bans.map(k => img(k, "x")).join("")}</div>`;
+    if (a) {
+      if (selType !== a.type) { selType = a.type; sel = a.champ || 0; }
+      const keys = (cs.keys || []).filter(k => champs[k]).sort((x, y) => cName(x).localeCompare(cName(y)));
+      h += `<input id="q" placeholder="Busca un campió" oninput="filter()" onfocus="typing=true" onblur="setTimeout(()=>{typing=false},400)">`;
+      h += `<div class="gr" id="gr">${keys.length ? keys.map(k => `<button data-n="${esc(cName(k).toLowerCase())}" class="${k === sel ? "sel" : ""}" onclick="pick(${k})">${img(k)}${esc(cName(k))}</button>`).join("") : `<p class="muted">Carregant els campions…</p>`}</div>`;
+      h += `<button class="lock" ${mine && sel ? "" : "disabled"} onclick="send({a:'lock',champ:${sel}})">${mine ? (a.type === "ban" ? "Banejar " : "Bloquejar ") + (sel ? esc(cName(sel)) : "") : "Encara no és el teu torn"}</button>`;
+    }
+    if (me.k > 0 && !me.hover) {
+      const opt = v => Object.entries(SP).map(([k, n]) => `<option value="${k}"${+k === v ? " selected" : ""}>${n}</option>`).join("");
+      h += `<h2 style="margin-top:16px"><span>Encanteris</span></h2><div class="sp"><select id="s1" onchange="spells()">${opt(me.s1)}</select><select id="s2" onchange="spells()">${opt(me.s2)}</select></div>`;
+      h += `<h2 style="margin-top:16px"><span>Runes</span></h2><button class="chal" onclick="send({a:'challenger',champ:${me.k}})">Runes dels Challengers de ${esc(cName(me.k))}</button>`;
+      h += `<div class="pg">${(cs.pages || []).map(p => `<button class="${p.cur ? "cur" : ""}" onclick="send({a:'page',id:${p.id}})">${esc(p.name)}</button>`).join("")}</div>`;
+    }
+    if (msg) h += `<p class="muted">${esc(msg)}</p>`;
+    h += `</div>`;
+  } else {
+    const listening = RMb.listening();
+    h = `<div class="card wait"><b>Esperant la partida</b><p class="muted">Quan salti, et sonarà un avís per acceptar-la, i aquí podràs fer els bans, el pick i les runes.</p>
+      ${cs && cs.client === false ? `<p class="warn">L'ordinador no troba el client del LoL obert.</p>` : ""}</div>
+      <div class="card"><div class="row"><label class="sw"><input type="checkbox" ${listening ? "checked" : ""} onchange="RMb.setListening(this.checked);draw()"> Avisa'm quan salti la partida</label></div>
+      ${listening && !RMb.batteryOk() ? `<p class="warn">Perquè l'avís arribi a temps, deixa que RiftMate funcioni sense restriccions de bateria.</p><button onclick="RMb.askBattery()">Permetre-ho</button>` : ""}
+      <p class="muted" style="margin-top:12px">Vinculat al tema <code>${esc(topic)}</code> · <a href="#" onclick="unpair();return false" style="color:var(--muted)">desvincular</a></p></div>`;
+  }
+  const og = $("#gr"), sy = og ? og.scrollTop : 0, qv = ($("#q") || {}).value || "";
+  el.innerHTML = h;
+  const ng = $("#gr"); if (ng) ng.scrollTop = sy;
+  const nq = $("#q"); if (nq && qv) { nq.value = qv; filter(); }
+}
+function pick(k){ sel = k; send({a: "hover", champ: k}); draw(); }
+function filter(){ const v = $("#q").value.toLowerCase(); document.querySelectorAll("#gr button").forEach(b => b.style.display = b.dataset.n.includes(v) ? "" : "none"); }
+function spells(){ send({a: "spells", s1: +$("#s1").value, s2: +$("#s2").value}); }
+// the countdown, between messages
+setInterval(() => { const l = $("#left"); if (l && cs?.left > 0) { const v = Math.max(0, Math.round(cs.left - (Date.now() - cs.at) / 1000)); l.textContent = v ? v + " s" : ""; } }, 500);
+// a newer version of the app
+async function checkUpdate(){
+  try {
+    const d = await (await fetch("https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/android.json", {cache: "no-store"})).json();
+    if (d.code > RMb.version()) $("#upd").innerHTML = `<div class="card upd"><p><b>Hi ha una versió nova de l'app (${esc(d.version)}).</b></p><button onclick="RMb.open('${esc(d.url)}')">Descarregar-la</button></div>`;
+  } catch (e) {}
+}
+loadChamps(); if (topic) { listen(); send({a: "state"}); } draw(); checkUpdate();
+</script></body></html>

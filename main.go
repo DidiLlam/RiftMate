@@ -33,7 +33,7 @@ var runeterraJPG []byte // the official map of Runeterra, for the Lore tab
 const (
 	appName = "RiftMate"
 	oldName = "LoL Temporitzador" // name of the first versions (data is migrated)
-	version = "3.1.9"
+	version = "3.2.0"
 	port    = 8765
 	liveURL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 )
@@ -687,6 +687,7 @@ func main() {
 			playsSelectLocked(playsReadLocked())
 			plMu.Unlock()
 		}()
+		go qpRelayLoop()
 		go queuePhoneLoop()                                      // a game found: a notification on your phone, accept from there
 		go studyLoop()                                           // your macro mistakes, to the study page on your phone
 		go func() { time.Sleep(2 * time.Minute); benchAuto() }() // Challenger games of your champions, in the background

@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -55,11 +56,15 @@ func qpSave(c queuePhoneCfg) {
 var qpHTTP = &http.Client{Timeout: 10 * time.Second}
 
 // qpNotify: a notification on the phone. Header values must be plain ASCII; the text goes in the body.
-func qpNotify(topic, title, body string, prio int, actions string) error {
+func qpNotify(topic, title, body string, prio int, actions string, kind ...string) error {
 	req, _ := http.NewRequest("POST", duoBase()+"/"+topic, strings.NewReader(body))
 	req.Header.Set("Title", title)
 	req.Header.Set("Priority", fmt.Sprint(prio))
-	req.Header.Set("Tags", "crossed_swords")
+	tags := "crossed_swords"
+	if len(kind) > 0 { // what it is, for the RiftMate app on the phone (ready, turn, ok)
+		tags += ",rm-" + kind[0]
+	}
+	req.Header.Set("Tags", tags)
 	if actions != "" {
 		req.Header.Set("Actions", actions)
 	}
@@ -73,29 +78,6 @@ func qpNotify(topic, title, body string, prio int, actions string) error {
 		return &httpErr{r.StatusCode}
 	}
 	return nil
-}
-
-// qpAnswer: the answer from the phone ("accept" or "decline") posted after since, or "" (one poll)
-func qpAnswer(topic string, since int64) string {
-	r, err := qpHTTP.Get(fmt.Sprintf("%s/%s-r/json?poll=1&since=%d", duoBase(), topic, since))
-	if err != nil {
-		return ""
-	}
-	defer r.Body.Close()
-	sc := bufio.NewScanner(io.LimitReader(r.Body, 1<<20))
-	ans := ""
-	for sc.Scan() {
-		var m struct {
-			Event   string `json:"event"`
-			Message string `json:"message"`
-		}
-		if json.Unmarshal(sc.Bytes(), &m) == nil && m.Event == "message" {
-			if s := strings.ToLower(strings.TrimSpace(m.Message)); s == "accept" || s == "decline" {
-				ans = s
-			}
-		}
-	}
-	return ans
 }
 
 // queuePhoneLoop: watches the client's phase; on a ready check, the notification, and the answer back
@@ -115,40 +97,15 @@ func queuePhoneLoop() {
 			continue
 		}
 		if phase == "ReadyCheck" && prev != "ReadyCheck" {
-			since := time.Now().Unix() - 1
 			acts := fmt.Sprintf("http, Acceptar, %s/%s-r, method=POST, body=accept, clear=true; http, Rebutjar, %s/%s-r, method=POST, body=decline, clear=true",
 				duoBase(), c.Topic, duoBase(), c.Topic)
 			if u := mobileURL(); u != "" { // the phone page, for the picks and bans that come next
 				acts += "; view, Obrir RiftMate, " + u
 			}
-			if err := qpNotify(c.Topic, "Partida trobada!", "Tens uns 10 segons per acceptar-la.", 5, acts); err != nil {
+			if err := qpNotify(c.Topic, "Partida trobada!", "Tens uns 10 segons per acceptar-la.", 5, acts, "ready"); err != nil {
 				logf("Cua al mòbil: no he pogut enviar l'avís (%v)", err)
 			} else {
 				logf("Cua al mòbil: partida trobada, avís enviat")
-			}
-			// the answer, while the check lasts (about 10 s)
-			for t0 := time.Now(); time.Since(t0) < 14*time.Second; time.Sleep(time.Second) {
-				var ph string
-				if code, err := lcuGet("/lol-gameflow/v1/gameflow-phase", &ph); err != nil || code != 200 || ph != "ReadyCheck" {
-					break // accepted on the computer, declined, or someone else didn't accept
-				}
-				switch qpAnswer(c.Topic, since) {
-				case "accept":
-					code, err := lcuDo("POST", "/lol-matchmaking/v1/ready-check/accept", nil, nil)
-					logf("Cua al mòbil: acceptada des del mòbil (client %d %v)", code, err)
-					qpMu.Lock()
-					qpLast = "accepted " + time.Now().Format("15:04")
-					qpMu.Unlock()
-					qpNotify(c.Topic, "Partida acceptada", "A triar campio!", 2, "")
-					t0 = time.Time{}
-				case "decline":
-					code, err := lcuDo("POST", "/lol-matchmaking/v1/ready-check/decline", nil, nil)
-					logf("Cua al mòbil: rebutjada des del mòbil (client %d %v)", code, err)
-					qpMu.Lock()
-					qpLast = "declined " + time.Now().Format("15:04")
-					qpMu.Unlock()
-					t0 = time.Time{}
-				}
 			}
 		}
 		// champion select: a notification when your turn to ban or pick starts (with the phone page to do it)
@@ -165,13 +122,14 @@ func queuePhoneLoop() {
 					if u := mobileURL(); u != "" {
 						acts = "view, Obrir RiftMate, " + u
 					}
-					qpNotify(c.Topic, "Et toca "+what, fmt.Sprintf("Tens uns %d segons.", int(s.Timer.AdjustedTimeLeftInPhase/1000)), 5, acts)
+					qpNotify(c.Topic, "Et toca "+what, fmt.Sprintf("Tens uns %d segons.", int(s.Timer.AdjustedTimeLeftInPhase/1000)), 5, acts, "turn")
 					logf("Cua al mòbil: avís del teu torn (%s)", cur.Type)
 				}
 			}
 		} else {
 			qpTurn = 0
 		}
+		qpPublishState(c.Topic, phase, false)
 		prev = phase
 		time.Sleep(time.Second)
 	}
@@ -216,4 +174,149 @@ func mobileURL() string {
 		return ""
 	}
 	return fmt.Sprintf("http://%s:%d/m?t=%s", ips[0], mobPort, c.Token)
+}
+
+// ---- the RiftMate app on the phone: the champion select through the relay ----
+
+var (
+	qpStateMu  sync.Mutex
+	qpStateSig string
+	qpStateAt  time.Time
+)
+
+// qpPublishState: the champion select for the app, on the topic "<topic>-s", only when something changed (the
+// timer runs on the phone): ntfy's free relay allows a few hundred messages a day
+func qpPublishState(topic, phase string, force bool) {
+	var st map[string]any
+	if phase == "ChampSelect" {
+		list := ""
+		st = csState("", true)
+		for _, k := range []string{"turn", "next"} {
+			if t, ok := st[k].(map[string]any); ok {
+				list, _ = t["type"].(string)
+				break
+			}
+		}
+		if list != "" {
+			st = csState(list, true)
+		}
+	} else {
+		st = map[string]any{"client": true, "phase": phase}
+	}
+	left := st["left"]
+	delete(st, "left")
+	sigB, _ := json.Marshal(st)
+	sig := string(sigB)
+	qpStateMu.Lock()
+	same := sig == qpStateSig
+	if !force && same {
+		qpStateMu.Unlock()
+		return
+	}
+	if !force && phase != "ChampSelect" && qpStateSig == "" {
+		qpStateSig = sig // nothing to tell before the first champion select
+		qpStateMu.Unlock()
+		return
+	}
+	qpStateSig, qpStateAt = sig, time.Now()
+	qpStateMu.Unlock()
+	st["left"], st["at"] = left, time.Now().UnixMilli()
+	b, _ := json.Marshal(st)
+	req, _ := http.NewRequest("POST", duoBase()+"/"+topic+"-s", strings.NewReader(string(b)))
+	if r, err := qpHTTP.Do(req); err == nil {
+		io.Copy(io.Discard, r.Body)
+		r.Body.Close()
+	}
+}
+
+// qpRelayLoop: listens to what the phone sends ("<topic>-r": the buttons of the notification, plain "accept" or
+// "decline", or the app's JSON) and does it in the client
+func qpRelayLoop() {
+	cl := &http.Client{} // a long-lived stream: no timeout
+	lastID, lastTopic, startT := "", "", time.Now().Unix()
+	for {
+		c := qpLoad()
+		if !c.On {
+			time.Sleep(3 * time.Second)
+			continue
+		}
+		if lastTopic != c.Topic {
+			lastID, lastTopic, startT = "", c.Topic, time.Now().Unix()
+		}
+		since := fmt.Sprint(startT) // nothing older than when the app started listening
+		if lastID != "" {
+			since = lastID // what came after the last one handled (a reconnection doesn't repeat or lose any)
+		}
+		resp, err := cl.Get(fmt.Sprintf("%s/%s-r/json?since=%s", duoBase(), c.Topic, since))
+		if err != nil {
+			time.Sleep(10 * time.Second)
+			continue
+		}
+		sc := bufio.NewScanner(resp.Body)
+		sc.Buffer(make([]byte, 64<<10), 64<<10)
+		for sc.Scan() {
+			var m struct {
+				ID      string `json:"id"`
+				Event   string `json:"event"`
+				Message string `json:"message"`
+			}
+			if json.Unmarshal(sc.Bytes(), &m) != nil || m.Event != "message" {
+				continue
+			}
+			lastID = m.ID
+			if qpLoad().Topic != c.Topic || !qpLoad().On {
+				break
+			}
+			qpHandle(c.Topic, strings.TrimSpace(m.Message))
+		}
+		resp.Body.Close()
+		time.Sleep(2 * time.Second)
+	}
+}
+
+func qpHandle(topic, msg string) {
+	vals := url.Values{}
+	switch strings.ToLower(msg) {
+	case "accept", "decline":
+		vals.Set("a", strings.ToLower(msg))
+	case "test":
+		return
+	default:
+		var m map[string]any
+		if json.Unmarshal([]byte(msg), &m) != nil {
+			return
+		}
+		for k, v := range m {
+			vals.Set(k, fmt.Sprint(v))
+		}
+	}
+	a := vals.Get("a")
+	if a == "state" { // the app opened: what's happening now
+		var phase string
+		lcuGet("/lol-gameflow/v1/gameflow-phase", &phase)
+		qpPublishState(topic, phase, true)
+		return
+	}
+	res := csCmd(vals)
+	logf("Cua al mòbil (app): %s -> %v", a, res["ok"])
+	if a == "accept" && res["ok"] == true {
+		qpMu.Lock()
+		qpLast = "accepted " + time.Now().Format("15:04")
+		qpMu.Unlock()
+		qpNotify(topic, "Partida acceptada", "A triar campio!", 2, "", "ok")
+	}
+	// the answer for the app (a short line) and the new state
+	res["t"], res["a"] = "res", a
+	b, _ := json.Marshal(res)
+	if len(b) < 3500 {
+		req, _ := http.NewRequest("POST", duoBase()+"/"+topic+"-s", strings.NewReader(string(b)))
+		if r, err := qpHTTP.Do(req); err == nil {
+			io.Copy(io.Discard, r.Body)
+			r.Body.Close()
+		}
+	}
+	time.Sleep(400 * time.Millisecond)
+	var phase string
+	lcuGet("/lol-gameflow/v1/gameflow-phase", &phase)
+	qpPublishState(topic, phase, false)
 }

@@ -722,7 +722,7 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
   <section class="card" data-g="partida" id="qpCard"><h2>Acceptar i triar des del mòbil</h2>
     <label class="ph-item" for="cQP"><input type="checkbox" id="cQP"><span>Avisa'm al mòbil quan salti la partida, amb botons per acceptar-la o rebutjar-la</span></label>
     <div id="qpBody"></div>
-    <p class="note">Funciona a qualsevol lloc (també fora de casa) amb l'app gratuïta <b>ntfy</b> al mòbil. Per fer els bans, el pick, els encanteris i les runes des del mòbil, activa també el mòbil com a segona pantalla (a sota): l'avís portarà un botó per obrir-la, i allà tens la selecció de campions. Això només va a la wifi de casa.</p></section>
+    <p class="note">Funciona a qualsevol lloc, també fora de casa: el mòbil i l'ordinador es parlen a través de ntfy.sh (el mateix servei que fa servir el duo), amb un tema secret que només saps tu.</p></section>
   <section class="card" data-g="partida" id="mobCard"><h2>El mòbil com a segona pantalla</h2>
     <label class="ph-item" for="cMobile"><input type="checkbox" id="cMobile"><span>Veure els temporitzadors al mòbil (a la mateixa wifi de casa)</span></label>
     <div id="mobBody" class="mob"></div>
@@ -1290,6 +1290,8 @@ const I18N = {
   "Encara no hi ha partides classificatòries aquesta temporada.": ["Todavía no hay partidas clasificatorias esta temporada.", "No ranked games this season yet."],
   "Preparant la lectura de la temporada…": ["Preparando la lectura de la temporada…", "Getting ready to read the season…"],
   "Actualitzar": ["Actualizar", "Refresh"],
+  "Amb l'app RiftMate (Android)": ["Con la app RiftMate (Android)", "With the RiftMate app (Android)"],
+  "O amb l'app ntfy (també iPhone; només acceptar)": ["O con la app ntfy (también iPhone; solo aceptar)", "Or with the ntfy app (iPhone too; accepting only)"],
   "Acceptar i triar des del mòbil": ["Aceptar y elegir desde el móvil", "Accept and pick from your phone"],
   "Avisa'm al mòbil quan salti la partida, amb botons per acceptar-la o rebutjar-la": ["Avísame en el móvil cuando salte la partida, con botones para aceptarla o rechazarla", "Notify my phone when a game is found, with buttons to accept or decline"],
   "Enviar un avís de prova": ["Enviar un aviso de prueba", "Send a test notification"],
@@ -2466,13 +2468,16 @@ async function qpRefresh(post){
   const cb = $("#cQP"); if (cb) cb.checked = !!st.on;
   const el = $("#qpBody"); if (!el) return;
   if (!st.on) { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="mobq"><div id="qpQR"></div><div>
-    <p>1. Instal·la l'app <b>ntfy</b> al mòbil (Google Play o App Store, gratis).</p>
-    <p>2. A ntfy, prem <b>+</b> i subscriu-te a aquest tema (o escaneja el codi):</p>
-    <p><code data-noi18n>${esc(st.topic)}</code></p>
-    <p>3. Prova-ho: <button class="b" type="button" id="qpTest">Enviar un avís de prova</button></p>
-    ${st.error ? `<p class="warn">${esc(st.error)}</p>` : ""}${st.last ? `<p class="note">Últim: ${esc(st.last.replace("accepted", "acceptada a les").replace("declined", "rebutjada a les"))}</p>` : ""}
-    <button class="b" type="button" id="qpNew">Canviar el tema</button></div></div>`;
+  const apk = "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate.apk", pairUrl = `riftmate://pair?t=${st.topic}`;
+  el.innerHTML = `<h3>Amb l'app RiftMate (Android)</h3>
+    <div class="mobq"><div id="qpApk"></div><div><p>1. Escaneja aquest codi amb el mòbil per <b>descarregar l'app</b> i instal·la-la (el primer cop, Android et demanarà permís per instal·lar apps d'aquest origen).</p></div></div>
+    <div class="mobq"><div id="qpPair"></div><div><p>2. Escaneja aquest altre per <b>vincular l'app</b> amb aquest ordinador (o escriu a l'app el tema <code data-noi18n>${esc(st.topic)}</code>).</p>
+    <p>Amb l'app: avís amb Acceptar / Rebutjar quan salta la partida, i bans, pick, encanteris i runes des del mòbil, a qualsevol lloc.</p></div></div>
+    <details><summary>O amb l'app ntfy (també iPhone; només acceptar)</summary>
+    <div class="mobq"><div id="qpQR"></div><div><p>Instal·la <b>ntfy</b> i subscriu-te al tema <code data-noi18n>${esc(st.topic)}</code> (o escaneja el codi).</p></div></div></details>
+    <p><button class="b" type="button" id="qpTest">Enviar un avís de prova</button> <button class="b" type="button" id="qpNew">Canviar el tema</button></p>
+    ${st.error ? `<p class="warn">${esc(st.error)}</p>` : ""}${st.last ? `<p class="note">Últim: ${esc(st.last.replace("accepted", "acceptada a les").replace("declined", "rebutjada a les"))}</p>` : ""}`;
+  loadQR().then(ok => { if (!ok) return; for (const [id, text] of [["#qpApk", apk], ["#qpPair", pairUrl]]) { const q = $(id); if (q) { q.innerHTML = ""; new QRCode(q, {text, width: 150, height: 150, colorDark: "#000", colorLight: "#fff"}); } } });
   loadQR().then(ok => { const q = $("#qpQR"); if (ok && q) { q.innerHTML = ""; new QRCode(q, {text: st.url, width: 150, height: 150, colorDark: "#000", colorLight: "#fff"}); } });
 }
 $("#cQP")?.addEventListener("change", e => qpRefresh(`?on=${e.target.checked ? 1 : 0}`));

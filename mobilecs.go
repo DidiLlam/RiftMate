@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -86,22 +87,25 @@ func csChampList(path string) []csChamp {
 
 // GET /m/cs: the state for the phone
 func mobileCSState(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, csState(r.URL.Query().Get("list"), false))
+}
+
+// csState: the champion select for the phone. list ("pick"/"ban") adds the champions you can choose; keys only
+// (for the app: it has the names and pictures itself, and a relay message must stay small)
+func csState(list string, keys bool) map[string]any {
 	res := map[string]any{}
 	var phase string
 	if code, err := lcuGet("/lol-gameflow/v1/gameflow-phase", &phase); err != nil || code != 200 {
 		res["client"] = false
-		writeJSON(w, res)
-		return
+		return res
 	}
 	res["client"], res["phase"] = true, phase
 	if phase != "ChampSelect" {
-		writeJSON(w, res)
-		return
+		return res
 	}
 	var s csSession
 	if code, _ := lcuGet("/lol-champ-select/v1/session", &s); code != 200 {
-		writeJSON(w, res)
-		return
+		return res
 	}
 	cur, next := csMine(&s)
 	if cur != nil {
@@ -147,10 +151,18 @@ func mobileCSState(w http.ResponseWriter, r *http.Request) {
 	}
 	res["bans"] = bans
 	// the lists only when they're needed (they're long)
-	if q := r.URL.Query().Get("list"); q == "pick" {
-		res["list"] = csChampList("/lol-champ-select/v1/pickable-champion-ids")
-	} else if q == "ban" {
-		res["list"] = csChampList("/lol-champ-select/v1/bannable-champion-ids")
+	if list == "pick" || list == "ban" {
+		path := "/lol-champ-select/v1/pickable-champion-ids"
+		if list == "ban" {
+			path = "/lol-champ-select/v1/bannable-champion-ids"
+		}
+		if keys {
+			var ids []int
+			lcuGet(path, &ids)
+			res["keys"] = ids
+		} else {
+			res["list"] = csChampList(path)
+		}
 	}
 	var pages []struct {
 		ID         int64  `json:"id"`
@@ -166,12 +178,16 @@ func mobileCSState(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	res["pages"] = pl
-	writeJSON(w, res)
+	return res
 }
 
 // POST /m/cs/do?a=accept|decline|hover|lock|spells|page|challenger …
 func mobileCSDo(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
+	writeJSON(w, csCmd(r.URL.Query()))
+}
+
+// csCmd: one action of the phone in the client (from the home network page or from the app, through the relay)
+func csCmd(q url.Values) map[string]any {
 	num := func(k string) int { n, _ := strconv.Atoi(q.Get(k)); return n }
 	res := map[string]any{"ok": false}
 	code := 0
@@ -213,9 +229,7 @@ func mobileCSDo(w http.ResponseWriter, r *http.Request) {
 			err = e
 			break
 		}
-		res = out
-		writeJSON(w, res)
-		return
+		return out
 	}
 	if err != nil {
 		res["why"] = err.Error()
@@ -224,7 +238,7 @@ func mobileCSDo(w http.ResponseWriter, r *http.Request) {
 	} else if res["why"] == nil {
 		res["why"] = fmt.Sprintf("el client ha dit %d", code)
 	}
-	writeJSON(w, res)
+	return res
 }
 
 // GET /m/icon?k=N: a champion's square icon, from the client itself
