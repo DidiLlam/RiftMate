@@ -26,12 +26,37 @@ input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);ba
 .sw{display:flex;align-items:center;gap:10px}.sw input{width:22px;height:22px}
 .wait{text-align:center;padding:30px 10px}.wait b{display:block;font-size:1.2rem;margin-bottom:6px}
 .upd{background:#2c3f6b;border-color:#3d5694}
+body{padding-bottom:84px}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0f1816;border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom));z-index:50}
+#nav button{flex:1;background:none;color:var(--muted);font-size:.68rem;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:10px}
+#nav button span{font-size:1.15rem;line-height:1}#nav button.on{color:var(--gold)}
+#page{position:fixed;inset:0;background:var(--bg);z-index:60;overflow:auto;padding:0 14px 40px}
+.pbar{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 0;z-index:2}.pbar button{padding:8px 12px}.pbar b{font-size:1.05rem}
+.li{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);margin-bottom:8px;border-left:4px solid var(--line)}
+.li.win{border-left-color:#36d1c4}.li.lose{border-left-color:#ff5b45}.li img{width:44px;height:44px;border-radius:10px;flex:none}.li .x{flex:1;min-width:0}.li .x b{display:block}.li small{color:var(--muted)}
+.li .r{text-align:right;font-variant-numeric:tabular-nums}.win .rs{color:#36d1c4}.lose .rs{color:#ff5b45}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.kv div{background:#0f1816;border-radius:10px;padding:8px;text-align:center}.kv span{display:block;font-size:.7rem;color:var(--muted)}.kv b{font-size:1.05rem}
+.big2{font-size:1.6rem;font-weight:800}.tier{color:var(--gold)}
+ul.tips{margin:6px 0;padding-left:18px}ul.tips li{margin:4px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:4px 10px;border-radius:999px;background:#1d2a26;font-size:.8rem}
+.cg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cg button{background:var(--panel);padding:8px 4px;font-size:.7rem;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--fg)}.cg img{width:56px;height:56px;border-radius:12px}
+.menu button{width:100%;text-align:left;margin-bottom:8px;padding:16px;font-size:1.05rem;background:var(--panel);border:1px solid var(--line)}
+video{width:100%;border-radius:12px;background:#000}
 </style></head><body>
 <h1><i>⬡</i> RiftMate <small id="st"></small></h1>
 <div id="upd"></div>
+<div id="csBanner"></div>
+<section class="tab" id="tPartida">
 <div id="app"></div>
 <div class="card" id="pickBox" hidden><input id="q" placeholder="Busca un campió" autocomplete="off"><div class="gr" id="gr"></div><button class="lock" id="lockBtn" disabled>Bloquejar</button></div>
 <div id="rest"></div>
+</section>
+<section class="tab" id="tRang" hidden></section>
+<section class="tab" id="tPartides" hidden></section>
+<section class="tab" id="tGuies" hidden></section>
+<section class="tab" id="tMes" hidden></section>
+<div id="page" hidden><div class="pbar"><button id="pBack">‹ Enrere</button><b id="pTitle"></b></div><div id="pBody"></div></div>
+<nav id="nav"><button data-t="Partida"><span>⚔</span>Partida</button><button data-t="Rang"><span>▲</span>Rang</button><button data-t="Partides"><span>☰</span>Partides</button><button data-t="Guies"><span>✦</span>Guies</button><button data-t="Mes"><span>⋯</span>Més</button></nav>
 <script>
 const BASE = (!window.RM && new URLSearchParams(location.search).get("base")) || "https://ntfy.sh";   // ?base= only for tests in a browser
 const RMb = window.RM || {topic: () => localStorage.getItem("topic") || "", setTopic: t => localStorage.setItem("topic", t), listening: () => true, setListening: () => {}, vibrate: () => {}, version: () => 0, open: u => window.open(u), batteryOk: () => true, askBattery: () => {}};
@@ -73,6 +98,7 @@ function listen(){
     if (m.event && m.event !== "message") return;
     let d; try { d = JSON.parse(m.message); } catch (e) { return; }
     lastSeen = Date.now();
+    if (d.t === "data") { window.onData && onData(d, m.attachment); return; }
     if (d.t === "res") {
       msg = d.ok ? "Fet." : d.why === "no_data" ? "No tinc partides de Challengers d'aquest campió." : (d.runes === false && d.runes_why === "full") ? "El client no té cap pàgina de runes lliure: esborra'n una." : "No s'ha pogut: " + (d.why || "?");
       if (d.a === "challenger" && d.ok) msg = d.runes ? "Runes dels Challengers posades." : msg;
@@ -177,4 +203,4 @@ async function checkUpdate(){
   } catch (e) {}
 }
 loadChamps(); if (topic) { listen(); send({a: "state"}); } draw(); checkUpdate();
-</script></body></html>
+</script><script src="more.js"></script></body></html>

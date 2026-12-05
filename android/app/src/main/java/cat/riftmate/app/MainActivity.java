@@ -157,6 +157,35 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** a GET for the page, without the browser's cross-site rules (Riot's sites, the relay's files); the answer
+         *  comes back as rmFetched(id, ok, text) */
+        @JavascriptInterface
+        public void fetch(final String url, final String id) {
+            if (url == null || !url.startsWith("https://")) return;
+            new Thread(() -> {
+                String text = null;
+                HttpURLConnection h = null;
+                try {
+                    h = (HttpURLConnection) new URL(url).openConnection();
+                    h.setConnectTimeout(15000);
+                    h.setReadTimeout(30000);
+                    h.setRequestProperty("User-Agent", "RiftMate-Android");
+                    if (h.getResponseCode() == 200) {
+                        try (InputStream in = h.getInputStream()) {
+                            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                            byte[] buf = new byte[65536];
+                            for (int n; (n = in.read(buf)) > 0; ) bo.write(buf, 0, n);
+                            text = bo.toString("UTF-8");
+                        }
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (h != null) h.disconnect();
+                }
+                js("rmFetched(" + org.json.JSONObject.quote(id) + "," + (text != null) + "," + org.json.JSONObject.quote(text == null ? "" : text) + ")");
+            }).start();
+        }
+
         @JavascriptInterface
         public void open(String url) {
             if (url != null && url.startsWith("https://")) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));

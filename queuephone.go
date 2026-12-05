@@ -313,6 +313,11 @@ func qpHandle(topic, msg string) {
 		}
 	}
 	a := vals.Get("a")
+	if a == "get" { // the app's other screens: rank, games, reports, guides…
+		w, id, arg := vals.Get("w"), vals.Get("id"), vals.Get("q")
+		go qpSendData(topic, w, id, mobileData(w, arg))
+		return
+	}
 	if a == "state" { // the app opened: what's happening now
 		var phase string
 		lcuGet("/lol-gameflow/v1/gameflow-phase", &phase)

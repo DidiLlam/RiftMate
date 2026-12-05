@@ -1,0 +1,341 @@
+package main
+
+// What the phone app shows besides the champion select: your rank, the day, your games and their reports, your
+// guides, the shared Best plays, your friends and the study link. The app asks through the relay
+// ({"a":"get","w":"home"}); the answer goes back on "<topic>-s": in the message itself when it's small, as a file
+// (an ntfy attachment, kept 3 hours) when it isn't.
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+)
+
+// the reports of your games (newest first), as maps
+func mobileReports(n int) []map[string]any {
+	out := []map[string]any{}
+	for _, raw := range history() {
+		var r map[string]any
+		if json.Unmarshal(raw, &r) != nil || r["error"] != nil {
+			continue
+		}
+		out = append(out, r)
+		if n > 0 && len(out) >= n {
+			break
+		}
+	}
+	return out
+}
+
+// mobileSummary: one game in a few fields (the list)
+func mobileSummary(r map[string]any) map[string]any {
+	s := map[string]any{}
+	for _, k := range []string{"date", "champion", "opponent", "result", "kda", "role", "duration", "kp", "acct", "queue_id"} {
+		if v, ok := r[k]; ok {
+			s[k] = v
+		}
+	}
+	if cr, ok := r["cs_rate"].(map[string]any); ok {
+		s["csm"] = cr["final"]
+	}
+	if lp, ok := r["lp"].(map[string]any); ok {
+		s["lp"] = map[string]any{"delta": lp["delta"], "queue": lp["queue"]}
+	}
+	s["id"] = ddIDByName(fmt.Sprint(r["champion"]))
+	s["oid"] = ddIDByName(fmt.Sprint(r["opponent"]))
+	return s
+}
+
+func localGet(path string) []byte {
+	r, err := (&http.Client{Timeout: 60 * time.Second}).Get(fmt.Sprintf("http://127.0.0.1:%d%s", port, path))
+	if err != nil {
+		return nil
+	}
+	defer r.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(r.Body, 8<<20))
+	return b
+}
+
+// the guide of a champion for the phone: the Challengers' numbers and build (Data Dragon id) and the AI guide
+// already made on the computer (the newest patch)
+func mobileGuide(champ string) map[string]any {
+	out := map[string]any{"champ": champ}
+	b := loadBench()
+	for ch, gs := range b.Games {
+		if strings.EqualFold(ch, champ) && len(gs) >= 5 {
+			out["bench"] = summarize(ch, gs)
+		}
+	}
+	dir := filepath.Join(filepath.Dir(profileFile("x")), "guies")
+	if es, err := os.ReadDir(dir); err == nil {
+		var best string
+		var bestT time.Time
+		for _, e := range es {
+			if strings.HasPrefix(strings.ToLower(e.Name()), strings.ToLower(champ)+"-") {
+				if fi, err := e.Info(); err == nil && fi.ModTime().After(bestT) {
+					best, bestT = e.Name(), fi.ModTime()
+				}
+			}
+		}
+		if best != "" {
+			if g, err := os.ReadFile(filepath.Join(dir, best)); err == nil {
+				out["ai"] = json.RawMessage(g)
+			}
+		}
+	}
+	return out
+}
+
+// mobileData: the answer to one question of the app
+func mobileData(w, q string) any {
+	switch w {
+	case "home":
+		reps := mobileReports(120)
+		games := []map[string]any{}
+		lp := []map[string]any{}
+		for i, r := range reps {
+			if i < 12 {
+				games = append(games, mobileSummary(r))
+			}
+			if l, ok := r["lp"].(map[string]any); ok && l["queue"] == "RANKED_SOLO_5x5" && len(lp) < 60 {
+				lp = append(lp, map[string]any{"date": r["date"], "d": l["delta"], "acct": r["acct"]})
+			}
+		}
+		return map[string]any{"rank": json.RawMessage(rankJSON(false)), "games": games, "lp": lp, "today": time.Now().Format("2006-01-02")}
+	case "hist":
+		out := []map[string]any{}
+		for _, r := range mobileReports(80) {
+			out = append(out, mobileSummary(r))
+		}
+		return out
+	case "report":
+		for _, r := range mobileReports(0) {
+			if r["date"] == q {
+				return r
+			}
+		}
+		return map[string]any{"error": "no trobo aquesta partida"}
+	case "guides": // your champions: the ones you're learning and the ones you play most
+		seen, list := map[string]bool{}, []string{}
+		add := func(c string) {
+			if c != "" && !seen[strings.ToLower(c)] {
+				seen[strings.ToLower(c)] = true
+				list = append(list, c)
+			}
+		}
+		for _, c := range learnList() {
+			add(c)
+		}
+		cnt := map[string]int{}
+		for _, r := range mobileReports(150) {
+			if c := ddIDByName(fmt.Sprint(r["champion"])); c != "" {
+				cnt[c]++
+			}
+		}
+		type kv struct {
+			c string
+			n int
+		}
+		var kvs []kv
+		for c, n := range cnt {
+			kvs = append(kvs, kv{c, n})
+		}
+		sort.Slice(kvs, func(i, j int) bool { return kvs[i].n > kvs[j].n })
+		for _, x := range kvs {
+			add(x.c)
+		}
+		if len(list) > 16 {
+			list = list[:16]
+		}
+		return map[string]any{"champs": list}
+	case "guide":
+		return mobileGuide(q)
+	case "friends":
+		var f map[string]any
+		json.Unmarshal(orJSON(localGet("/api/friends")), &f)
+		if f == nil {
+			f = map[string]any{}
+		}
+		f["live"] = friendsLive()
+		return f
+	case "ranking":
+		return json.RawMessage(orJSON(localGet("/api/ranking")))
+	case "study":
+		c := studyLoad()
+		if len(c.Code) == 8 {
+			return map[string]any{"url": studyPage + "#" + c.Code, "code": c.Code[:4] + "-" + c.Code[4:]}
+		}
+		return map[string]any{"url": studyPage}
+	}
+	return map[string]any{"error": "no sé què és " + w}
+}
+
+func orJSON(b []byte) []byte {
+	if len(b) == 0 || !json.Valid(b) {
+		return []byte(`{"error":"l'ordinador no ho ha pogut llegir"}`)
+	}
+	return b
+}
+
+// qpSendData: the answer on "<topic>-s"; big ones as a file
+func qpSendData(topic, w, id string, v any) {
+	body, _ := json.Marshal(v)
+	head, _ := json.Marshal(map[string]any{"t": "data", "w": w, "id": id})
+	var req *http.Request
+	if len(body) < 3000 {
+		msg, _ := json.Marshal(map[string]any{"t": "data", "w": w, "id": id, "d": json.RawMessage(body)})
+		req, _ = http.NewRequest("POST", duoBase()+"/"+topic+"-s", bytes.NewReader(msg))
+	} else {
+		req, _ = http.NewRequest("PUT", duoBase()+"/"+topic+"-s", bytes.NewReader(body))
+		req.Header.Set("Filename", "d.json")
+		req.Header.Set("Message", string(head)) // ASCII: what it is, the data is the file
+	}
+	cl := &http.Client{Timeout: 60 * time.Second}
+	t0 := time.Now()
+	r, err := cl.Do(req)
+	if err != nil {
+		logf("App del mòbil: no he pogut enviar %s (%v)", w, err)
+		return
+	}
+	io.Copy(io.Discard, r.Body)
+	r.Body.Close()
+	if r.StatusCode != 200 {
+		logf("App del mòbil: el relé no ha acceptat %s (HTTP %d, %d KB)", w, r.StatusCode, len(body)/1024)
+		return
+	}
+	logf("App del mòbil: %s enviat (%d KB, %d ms)", w, len(body)/1024, time.Since(t0).Milliseconds())
+}
+
+// ddIDByName: Data Dragon's id of a champion from its name ("Kai'Sa" -> "Kaisa", "LeBlanc" -> "Leblanc"), or ""
+func ddIDByName(name string) string {
+	norm := func(x string) string {
+		var b strings.Builder
+		for _, r := range strings.ToLower(x) {
+			if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+				b.WriteRune(r)
+			}
+		}
+		return b.String()
+	}
+	n := norm(name)
+	if n == "" {
+		return ""
+	}
+	championByKey(1)
+	ddChampMu.Lock()
+	defer ddChampMu.Unlock()
+	for _, c := range ddChamps {
+		if norm(c.Name) == n || norm(c.ID) == n {
+			return c.ID
+		}
+	}
+	return ""
+}
+
+// ---- your friends right now (the League client's friend list) and a notification when one finishes a game ----
+
+type lcuFriend struct {
+	GameName     string `json:"gameName"`
+	GameTag      string `json:"gameTag"`
+	Availability string `json:"availability"`
+	Lol          struct {
+		GameStatus    string `json:"gameStatus"`
+		ChampionID    string `json:"championId"`
+		GameQueueType string `json:"gameQueueType"`
+		TimeStamp     string `json:"timeStamp"`
+	} `json:"lol"`
+}
+
+// friendsLive: the friends you follow in the app (Friends tab), with what they're doing now
+func friendsLive() []map[string]any {
+	var all []lcuFriend
+	if code, err := lcuGet("/lol-chat/v1/friends", &all); err != nil || code != 200 {
+		return nil
+	}
+	frMu.Lock()
+	list := append([]string{}, friendsLoad().List...)
+	frMu.Unlock()
+	out := []map[string]any{}
+	for _, id := range list {
+		for _, f := range all {
+			if !strings.EqualFold(f.GameName+"#"+f.GameTag, id) {
+				continue
+			}
+			m := map[string]any{"id": id, "status": friendStatus(f)}
+			if k := 0; f.Lol.ChampionID != "" {
+				fmt.Sscan(f.Lol.ChampionID, &k)
+				if k > 0 {
+					m["champ"] = championByKey(k).Name
+				}
+			}
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// "game", "select", "queue", "online" or "offline"
+func friendStatus(f lcuFriend) string {
+	switch {
+	case f.Availability == "offline" || f.Availability == "mobile":
+		return "offline"
+	case f.Lol.GameStatus == "inGame":
+		return "game"
+	case f.Lol.GameStatus == "championSelect":
+		return "select"
+	case f.Lol.GameStatus == "inQueue":
+		return "queue"
+	}
+	return "online"
+}
+
+// friendsWatch: when a friend you follow finishes a game, a notification on the phone with how it went
+func friendsWatch() {
+	prev := map[string]string{}
+	for {
+		time.Sleep(30 * time.Second)
+		c := qpLoad()
+		if !c.On {
+			continue
+		}
+		for _, f := range friendsLive() {
+			id, st := f["id"].(string), f["status"].(string)
+			if prev[id] == "game" && st != "game" {
+				go friendFinished(c.Topic, id)
+			}
+			prev[id] = st
+		}
+	}
+}
+
+func friendFinished(topic, id string) {
+	time.Sleep(2 * time.Minute) // Riot's match data comes a little after the game
+	friendsRefresh(true)
+	frMu.Lock()
+	row, ok := friendsLoad().Rows[id]
+	frMu.Unlock()
+	name := strings.SplitN(id, "#", 2)[0]
+	body := "Ha acabat la partida."
+	if ok && len(row.Games) > 0 {
+		g := row.Games[0]
+		for _, x := range row.Games { // the newest
+			if x.Start > g.Start {
+				g = x
+			}
+		}
+		res := "ha perdut"
+		if g.Win {
+			res = "ha guanyat"
+		}
+		body = fmt.Sprintf("%s amb %s, %d/%d/%d.", res, g.Champ, g.K, g.D, g.A)
+	}
+	qpNotify(topic, name, body, 3, "", "friend")
+	logf("App del mòbil: %s ha acabat la partida (avís enviat)", name)
+}

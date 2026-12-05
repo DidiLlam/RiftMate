@@ -56,6 +56,7 @@ public class ListenService extends Service {
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
         nm.createNotificationChannel(ready);
+        nm.createNotificationChannel(new NotificationChannel("friends", "Amics", NotificationManager.IMPORTANCE_DEFAULT));
         NotificationChannel turn = new NotificationChannel("turn", "El teu torn", NotificationManager.IMPORTANCE_HIGH);
         turn.enableVibration(true);
         nm.createNotificationChannel(turn);
@@ -172,6 +173,17 @@ public class ListenService extends Service {
             case "ok":
                 nm.cancel(ID_READY);
                 break;
+            case "friend": { // a friend finished a game
+                Notification n = new Notification.Builder(this, "friends")
+                        .setSmallIcon(R.drawable.ic_stat)
+                        .setContentTitle(m.optString("title", "RiftMate"))
+                        .setContentText(m.optString("message", ""))
+                        .setContentIntent(open)
+                        .setAutoCancel(true)
+                        .build();
+                nm.notify(100 + (int) (System.currentTimeMillis() % 1000), n);
+                break;
+            }
         }
     }
 }

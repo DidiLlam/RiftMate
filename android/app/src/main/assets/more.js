@@ -1,0 +1,260 @@
+// RiftMate on the phone, beyond the champion select: rank, games and reports, guides, lore, Best plays, friends and
+// study. The computer answers through the relay ({"a":"get"} → a "data" message, or a file when it's big); what
+// came last time shows at once (kept on the phone) and is refreshed in the background.
+
+// ---------- plumbing ----------
+const fetchCb = {};
+let fetchN = 0;
+window.rmFetched = (id, ok, text) => { const f = fetchCb[id]; if (!f) return; delete fetchCb[id]; ok ? f.res(text) : f.rej(new Error("fetch")); };
+// a GET without the browser's cross-site rules (the app does it); in a browser (tests), a normal fetch
+function getText(url){
+  if (window.RM?.fetch) return new Promise((res, rej) => { const id = "f" + (++fetchN); fetchCb[id] = {res, rej}; RM.fetch(url, id); setTimeout(() => { if (fetchCb[id]) { delete fetchCb[id]; rej(new Error("timeout")); } }, 40000); });
+  return fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+}
+const getJSON = url => getText(url).then(t => JSON.parse(t));
+
+const pending = {};
+let reqN = 0;
+// the answer of the computer to "get"
+window.onData = async (d, att) => {
+  const p = pending[d.id]; if (!p) return;
+  let data = d.d;
+  if (data === undefined && att?.url) { try { data = await getJSON(att.url); } catch (e) { return p.rej(new Error("file")); } }
+  delete pending[d.id]; clearTimeout(p.timer); p.res(data);
+};
+// ask the computer; what it said last time is kept (cache key w|q)
+function ask(w, q = ""){
+  return new Promise((res, rej) => {
+    if (!topic) return rej(new Error("unpaired"));
+    const id = Date.now().toString(36) + (++reqN);
+    pending[id] = {res: v => { try { localStorage.setItem("c:" + w + "|" + q, JSON.stringify(v)); } catch (e) {} res(v); }, rej,
+      timer: setTimeout(() => { delete pending[id]; rej(new Error("timeout")); }, 45000)};
+    send({a: "get", w, q, id});
+  });
+}
+const cached = (w, q = "") => { try { return JSON.parse(localStorage.getItem("c:" + w + "|" + q) || "null"); } catch (e) { return null; } };
+const noPC = `<p class="warn">L'ordinador no respon. Ha de tenir RiftMate obert (i l'opció "Acceptar i triar des del mòbil" activa).</p>`;
+// show what's kept, then ask and show the new one
+async function showData(el, w, q, render){
+  const c = cached(w, q);
+  if (c) el.innerHTML = render(c); else el.innerHTML = `<p class="muted">Carregant…</p>`;
+  try { const d = await ask(w, q); el.innerHTML = render(d); }
+  catch (e) { if (!c) el.innerHTML = noPC; else el.insertAdjacentHTML("afterbegin", `<p class="muted">Sense connexió amb l'ordinador: és el que hi havia l'última vegada.</p>`); }
+}
+
+const keyOfId = {};
+function idx(){ if (Object.keys(keyOfId).length) return; for (const [k, c] of Object.entries(champs)) keyOfId[c.id.toLowerCase()] = k; }
+const picId = id => { idx(); const k = keyOfId[String(id || "").toLowerCase()]; return k ? pic(k) : ""; };
+const imgId = (id, cls = "") => { const u = picId(id); return u ? `<img class="${cls}" src="${u}" alt="">` : `<i></i>`; };
+const nameId = id => { idx(); const k = keyOfId[String(id || "").toLowerCase()]; return k ? cName(k) : id; };
+const mm = s => { s = Math.round(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const today = () => new Date().toISOString().slice(0, 10);
+
+// ---------- tabs and pages ----------
+let tab = localStorage.getItem("tab") || "Partida";
+function showTab(t){
+  tab = t; try { localStorage.setItem("tab", t); } catch (e) {}
+  document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== "t" + t);
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  closePage();
+  ({Rang: drawRang, Partides: drawPartides, Guies: drawGuies, Mes: drawMes})[t]?.();
+  window.scrollTo(0, 0);
+}
+$("#nav").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) showTab(b.dataset.t); });
+const pageStack = [];
+function openPage(title, html){
+  pageStack.push({title, html: $("#pBody").innerHTML, prevTitle: $("#pTitle").textContent, open: !$("#page").hidden});
+  $("#pTitle").textContent = title; $("#pBody").innerHTML = html; $("#page").hidden = false; $("#page").scrollTop = 0;
+  history.pushState({p: pageStack.length}, "");
+  return $("#pBody");
+}
+function closePage(){ pageStack.length = 0; $("#page").hidden = true; $("#pBody").innerHTML = ""; }
+function backPage(){
+  const prev = pageStack.pop();
+  if (!prev || !prev.open) { $("#page").hidden = true; $("#pBody").innerHTML = ""; return; }
+  $("#pTitle").textContent = prev.prevTitle; $("#pBody").innerHTML = prev.html;
+}
+$("#pBack").addEventListener("click", () => history.back());
+window.addEventListener("popstate", () => { if (!$("#page").hidden) backPage(); });
+// a game found or a champion select: to the Partida tab; elsewhere, a banner to go there
+let lastPhase = "";
+setInterval(() => {
+  const ph = cs?.phase || "";
+  if (ph !== lastPhase && (ph === "ReadyCheck" || ph === "ChampSelect") && tab !== "Partida") showTab("Partida");
+  lastPhase = ph;
+  $("#csBanner").innerHTML = (ph === "ChampSelect" || ph === "ReadyCheck") && tab !== "Partida" ? `<div class="card" style="border-color:var(--orange)" onclick="showTab('Partida')"><b>${ph === "ReadyCheck" ? "Partida trobada!" : "Selecció de campions en curs"}</b> <span class="muted">Toca per anar-hi</span></div>` : "";
+}, 700);
+
+// ---------- Rank ----------
+const TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"];
+const TIER_CA = {IRON: "Ferro", BRONZE: "Bronze", SILVER: "Plata", GOLD: "Or", PLATINUM: "Platí", EMERALD: "Maragda", DIAMOND: "Diamant", MASTER: "Mestre", GRANDMASTER: "Gran Mestre", CHALLENGER: "Challenger"};
+const DIV = {I: 1, II: 2, III: 3, IV: 4};
+const rankAbs = q => { const t = TIERS.indexOf(q.tier); if (t < 0) return null; return t >= 7 ? 2800 + q.lp : t * 400 + (4 - (DIV[q.rank] || 4)) * 100 + q.lp; };
+const absTxt = a => { if (a >= 2800) return `Mestre+ · ${Math.round(a - 2800)} LP`; const t = Math.floor(a / 400), d = 4 - Math.floor((a % 400) / 100); return `${TIER_CA[TIERS[t]]} ${d} · ${Math.round(a % 100)} LP`; };
+function drawRang(){
+  showData($("#tRang"), "home", "", d => {
+    const qs = d.rank?.queues || [], solo = qs.find(q => q.queue === "RANKED_SOLO_5x5");
+    let h = "";
+    if (d.rank?.error) h += `<div class="card"><p class="warn">${d.rank.error === "no_key" ? "A l'ordinador falta la clau de Riot." : esc(d.rank.error)}</p></div>`;
+    for (const q of qs) h += `<div class="card"><p class="muted">${q.queue === "RANKED_SOLO_5x5" ? "Solo/Duo" : "Flex"}</p><div class="big2 tier">${TIER_CA[q.tier] || q.tier} ${TIERS.indexOf(q.tier) >= 7 ? "" : (DIV[q.rank] || "")} · ${q.lp} LP</div><p>${q.wins}V – ${q.losses}D · ${q.wr}%</p></div>`;
+    // today and the LP of your last Solo/Duo games (the account you play with)
+    const lp = (d.lp || []).filter(x => typeof x.d === "number" && (!d.rank?.riot_id || !x.acct || x.acct === d.rank.riot_id));
+    const td = lp.filter(x => String(x.date).startsWith(d.today || today()));
+    if (td.length) { const w = td.filter(x => x.d > 0).length, sum = td.reduce((a, x) => a + x.d, 0);
+      h += `<div class="card"><p class="muted">Avui</p><div class="big2">${w}V – ${td.length - w}D <span style="color:${sum >= 0 ? "#36d1c4" : "#ff5b45"}">${sum >= 0 ? "+" : ""}${sum} LP</span></div></div>`; }
+    if (lp.length >= 3) {
+      const ser = lp.slice(0, 40).reverse(); let acc = 0; const pts = [0, ...ser.map(x => acc += x.d)];
+      const mn = Math.min(...pts), mx = Math.max(...pts), W = 320, H = 120, sx = W / (pts.length - 1), sy = v => H - 8 - (v - mn) / Math.max(1, mx - mn) * (H - 16);
+      h += `<div class="card"><p class="muted">LP de les últimes ${ser.length} partides de Solo/Duo</p><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><polyline fill="none" stroke="#d6aa5a" stroke-width="2.5" points="${pts.map((v, i) => `${(i * sx).toFixed(1)},${sy(v).toFixed(1)}`).join(" ")}"/></svg><p class="muted">${acc >= 0 ? "+" : ""}${acc} LP en total</p></div>`;
+      // the MMR from the LP: what Riot gives and takes comes from it (same rule as the computer's MMR tab)
+      if (solo) { const last = lp.slice(0, 20), W1 = last.filter(x => x.d > 0), L1 = last.filter(x => x.d < 0);
+        if (W1.length && L1.length) { const aw = W1.reduce((a, x) => a + x.d, 0) / W1.length, al = -L1.reduce((a, x) => a + x.d, 0) / L1.length, off = Math.max(-300, Math.min(300, (aw - al) * 12)), est = rankAbs(solo) + off;
+          h += `<div class="card"><p class="muted">MMR estimat</p><div class="big2">~${absTxt(est)}</div><p>${off >= 0 ? "Uns " + Math.round(off) + " per sobre del teu rang: guanyes més LP dels que perds." : "Uns " + Math.round(-off) + " per sota del teu rang: guanyes menys LP dels que perds."}</p><p class="muted">Guanyes +${aw.toFixed(1)} i perds −${al.toFixed(1)} de mitjana.</p></div>`; } }
+    }
+    if ((d.games || []).length) h += `<p class="muted">Últimes partides</p>` + d.games.slice(0, 5).map(gameRow).join("");
+    return h || `<div class="card"><p class="muted">Encara no hi ha dades.</p></div>`;
+  });
+}
+
+// ---------- Games and reports ----------
+function gameRow(g){
+  const win = g.result === "Victòria", lose = g.result === "Derrota", lp = g.lp?.delta, k = g.kda || [0, 0, 0];
+  return `<div class="li ${win ? "win" : lose ? "lose" : ""}" onclick="openReport('${esc(g.date)}')">${imgId(g.id)}<div class="x"><b><span class="rs">${esc(g.result || "—")}</span>${typeof lp === "number" ? ` <small>${lp >= 0 ? "+" : ""}${lp} LP</small>` : ""}</b><small>${esc(g.champion)}${g.opponent ? " contra " + esc(g.opponent) : ""} · ${esc(String(g.date).slice(5, 16))}</small></div>
+    <div class="r"><b>${k.join("/")}</b><small>${g.csm != null ? (+g.csm).toFixed(1) + " CS/min" : ""}</small></div></div>`;
+}
+function drawPartides(){
+  showData($("#tPartides"), "hist", "", list => list.length ? list.map(gameRow).join("") : `<div class="card"><p class="muted">Encara no hi ha partides.</p></div>`);
+}
+async function openReport(date){
+  const el = openPage("Informe", `<p class="muted">Carregant l'informe…</p>`);
+  const render = r => {
+    if (!r || r.error) return `<p class="warn">${esc(r?.error || "No s'ha pogut llegir.")}</p>`;
+    const k = r.kda || [0, 0, 0], win = r.result === "Victòria";
+    let h = `<div class="card"><div class="li ${win ? "win" : r.result === "Derrota" ? "lose" : ""}" style="margin:0">${imgId(champIdOf(r.champion))}<div class="x"><b class="rs">${esc(r.result || "")}</b><small>${esc(r.champion)} contra ${esc(r.opponent || "?")} · ${mm(r.duration)} · ${esc(r.date)}</small></div>${imgId(champIdOf(r.opponent))}</div>
+      <div class="kv"><div><span>KDA</span><b>${k.join("/")}</b></div><div><span>CS/min</span><b>${r.cs_rate?.total ?? "—"}</b></div><div><span>Morts abans del 15</span><b>${r.deaths15 ?? "—"}</b></div></div></div>`;
+    if (r.ai_review) h += `<div class="card"><h2>Lliçons de la IA</h2><p>${esc(r.ai_review)}</p></div>`;
+    if (r.video?.summary) h += `<div class="card"><h2>Coach de vídeo</h2><p>${esc(r.video.summary)}</p></div>`;
+    if ((r.tips || []).length) h += `<div class="card"><h2>Què millorar</h2><ul class="tips">${r.tips.map(t => `<li>${esc(typeof t === "string" ? t : t.text || "")}</li>`).join("")}</ul></div>`;
+    if (r.cs && typeof r.cs === "object") { const ks = Object.keys(r.cs).filter(x => /^\d+$/.test(x)).sort((a, b) => a - b);
+      if (ks.length) h += `<div class="card"><h2>Farm</h2><div class="kv">${ks.slice(0, 6).map(m => `<div><span>Minut ${m}</span><b>${r.cs[m]}</b></div>`).join("")}</div></div>`; }
+    h += `<div class="card"><h2>Morts</h2>${(r.deaths || []).length ? r.deaths.map(d => `<p><b>${mm(d.t)}</b> · ${esc(d.kind || "")}${(d.by || []).length ? " · " + esc(d.by.join(", ")) : ""}</p>`).join("") : `<p class="muted">Cap mort.</p>`}</div>`;
+    if ((r.objectives || []).length) h += `<div class="card"><h2>Objectius</h2><p class="muted">${r.objectives.map(o => `${mm(o.t)} ${esc(o.obj)} ${o.ours ? (o.me ? "✓" : "· sense tu") : "· rival"}`).join(" · ")}</p></div>`;
+    return h;
+  };
+  const c = cached("report", date); if (c) el.innerHTML = render(c);
+  try { const r = await ask("report", date); if (!$("#page").hidden) $("#pBody").innerHTML = render(r); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+function champIdOf(name){ idx(); const n = String(name || "").toLowerCase().replace(/[^a-z0-9]/g, ""); for (const [k, c] of Object.entries(champs)) if (c.id.toLowerCase() === n || c.n.toLowerCase().replace(/[^a-z0-9]/g, "") === n) return c.id; return ""; }
+
+// ---------- Guides ----------
+function drawGuies(){
+  showData($("#tGuies"), "guides", "", d => `<div class="card"><h2>Els teus campions</h2><div class="cg">${(d.champs || []).map(id => `<button onclick="openGuide('${esc(id)}')">${imgId(id)}${esc(nameId(id))}</button>`).join("") || `<p class="muted">Encara no n'hi ha.</p>`}</div></div>`);
+}
+async function openGuide(id){
+  const el = openPage(nameId(id), `<p class="muted">Carregant la guia…</p>`);
+  const render = g => {
+    let h = "";
+    const ai = g.ai && !g.ai.error ? g.ai : null, b = g.bench;
+    if (ai) {
+      if (ai.role) h += `<div class="card"><p>${esc(ai.role)}</p></div>`;
+      if ((ai.tips || []).length) h += `<div class="card"><h2>Consells</h2><ul class="tips">${ai.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+      if ((ai.combos || []).length) h += `<div class="card"><h2>Combos</h2>${ai.combos.map(c => `<p><b>${esc(c.name || "")}</b><br><span class="chips">${(c.steps || []).map(s => `<span class="chip">${esc(s)}</span>`).join("")}</span>${c.when ? `<br><small class="muted">${esc(c.when)}</small>` : ""}</p>`).join("")}</div>`;
+      if (ai.spikes) h += `<div class="card"><h2>Moments forts</h2><p>${esc(ai.spikes)}</p></div>`;
+      if (ai.practice) h += `<div class="card"><h2>Per practicar</h2><p>${esc(ai.practice)}</p></div>`;
+    }
+    if (b) {
+      h += `<div class="card"><h2>Els Challengers (${b.games} partides)</h2><div class="kv"><div><span>Victòries</span><b>${b.wr}%</b></div><div><span>KDA</span><b>${(+b.k).toFixed(1)}/${(+b.d).toFixed(1)}/${(+b.a).toFixed(1)}</b></div><div><span>CS al 10</span><b>${(+b.cs10).toFixed(0)}</b></div></div>
+        ${b.spells ? `<p>Encanteris: <b>${esc(b.spells.replace("+", " + "))}</b></p>` : ""}${b.skills ? `<p>Habilitats: <b>${esc(b.skills)}</b></p>` : ""}
+        ${(b.build || []).length ? `<p>Objectes:</p><div class="chips">${b.build.map(i => `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/item/${i}.png" style="width:38px;height:38px;border-radius:8px" alt="">`).join("")}</div>` : ""}</div>`;
+    }
+    return h || `<div class="card"><p class="muted">Encara no hi ha guia d'aquest campió. Obre'l a la pestanya Guies de l'ordinador perquè la faci.</p></div>`;
+  };
+  const c = cached("guide", id); if (c) el.innerHTML = render(c);
+  try { const g = await ask("guide", id); if (!$("#page").hidden) $("#pBody").innerHTML = render(g); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+
+// ---------- More: lore, Best plays, friends, study ----------
+function drawMes(){
+  $("#tMes").innerHTML = `<div class="menu"><button onclick="openLore()">📜 Lore dels campions</button><button onclick="openMap()">🗺 Mapa de Runaterra</button><button onclick="openPlays()">🎬 Best plays</button><button onclick="openFriends()">👥 Amics</button><button onclick="openStudy()">🧠 Repàs</button></div>`;
+}
+async function openPlays(){
+  const el = openPage("Best plays", `<p class="muted">Carregant…</p>`);
+  const render = d => (d.plays || []).slice(0, 40).map(p => `<div class="card"><p><b>${esc(p.t)}</b> · <span class="tier">${p.s}</span><br><small class="muted">${esc(p.n)} · ${esc(nameId(p.c) || p.c)}${p.w ? " · " + esc(p.w) : ""}</small></p>${p.vurl ? `<video controls preload="none" src="${esc(p.vurl)}"></video><p><button onclick="RMb.open('${esc(p.vurl)}')">Compartir / obrir</button></p>` : ""}</div>`).join("") || `<p class="muted">Encara no hi ha jugades al rànquing.</p>`;
+  const c = cached("ranking"); if (c) el.innerHTML = render(c);
+  try { const d = await ask("ranking"); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+const ST_TXT = {game: "🎮 En partida", select: "🧩 Seleccionant", queue: "⏳ En cua", online: "🟢 Connectat", offline: "⚫ Desconnectat"};
+async function openFriends(){
+  const el = openPage("Amics", `<p class="muted">Carregant…</p>`);
+  const render = d => {
+    const live = {}; for (const l of d.live || []) live[l.id.toLowerCase()] = l;
+    return (d.rows || []).map(r => { const g = (r.games || []).filter(x => !x.remake), w = g.filter(x => x.win).length, l = live[String(r.riot_id).toLowerCase()];
+      return `<div class="card"><b>${esc(String(r.riot_id).split("#")[0])}</b>${r.me ? " <small class=muted>(tu)</small>" : ""}${l ? `<br><small>${ST_TXT[l.status] || ""}${l.champ ? " amb " + esc(l.champ) : ""}</small>` : ""}
+        <p>${r.rank ? `<span class="tier">${TIER_CA[r.rank.tier] || r.rank.tier} ${DIV[r.rank.rank] || ""} · ${r.rank.leaguePoints ?? r.rank.lp ?? ""} LP</span> · ` : ""}${g.length ? `${w}V – ${g.length - w}D els últims 7 dies` : "Sense partides aquesta setmana"}</p></div>`; }).join("") || `<p class="muted">Afegeix amics a la pestanya Amics de l'ordinador.</p>`;
+  };
+  const c = cached("friends"); if (c) el.innerHTML = render(c);
+  try { const d = await ask("friends"); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+async function openStudy(){
+  let d = cached("study");
+  try { d = await ask("study"); } catch (e) {}
+  if (d?.url) location.href = d.url; else openPage("Repàs", noPC);
+}
+
+// ---------- Lore (straight from Riot's sites: no computer needed) ----------
+const L_UNI = "https://universe-meeps.leagueoflegends.com/v1/es_es";
+function openLore(){
+  idx();
+  const list = Object.entries(champs).sort((a, b) => a[1].n.localeCompare(b[1].n));
+  const el = openPage("Lore", `<input id="lq" placeholder="Busca un campió" style="margin-bottom:10px"><div class="cg" id="lg">${list.map(([k, c]) => `<button data-n="${esc(c.n.toLowerCase())}" onclick="openChampLore('${c.id}')"><img src="${pic(k)}" alt="">${esc(c.n)}</button>`).join("")}</div>`);
+  $("#lq").addEventListener("input", e => { const v = e.target.value.toLowerCase(); document.querySelectorAll("#lg button").forEach(b => b.style.display = b.dataset.n.includes(v) ? "" : "none"); });
+}
+const loreSlug = id => id === "MonkeyKing" ? "wukong" : id.toLowerCase();
+async function openChampLore(id){
+  const el = openPage(nameId(id), `<p class="muted">Carregant la història…</p>`);
+  let u = null, dd = null;
+  try { u = await getJSON(`${L_UNI}/champions/${loreSlug(id)}/index.json`); } catch (e) {}
+  try { const vv = ver || (await getJSON("https://ddragon.leagueoflegends.com/api/versions.json"))[0]; dd = Object.values((await getJSON(`https://ddragon.leagueoflegends.com/cdn/${vv}/data/es_ES/champion/${id}.json`)).data)[0]; } catch (e) {}
+  if ($("#page").hidden) return;
+  const strip = html => String(html || "").replace(/<\/p>/g, "\n").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").split("\n").map(x => x.trim()).filter(Boolean);
+  const c = u?.champion, bio = strip(c?.biography?.full || c?.biography?.short || dd?.lore || "");
+  const skins = (dd?.skins || []).filter(s => s.num !== undefined);
+  const name = c?.name || dd?.name || nameId(id), title = c?.title || dd?.title || "";
+  // the relations: every champion the official story names, with its sentences
+  const sents = bio.flatMap(p => p.split(/(?<=[.!?…])\s+/)), rel = (u?.["related-champions"] || []).map(r => r.name);
+  const found = [];
+  for (const [k, ch] of Object.entries(champs)) {
+    if (ch.id === id) continue;
+    const re = new RegExp("(?<![A-Za-zÀ-ÿ'])" + ch.n.replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "(?![A-Za-zÀ-ÿ'])");
+    const hits = sents.filter(s => { const m = s.match(re); return m && !(ch.n.length <= 2 && m.index === 0); });
+    if (hits.length || rel.includes(ch.n)) found.push({k, ch, hits});
+  }
+  let h = `<div style="height:220px;margin:0 -14px 12px;background:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg') center 20%/cover;display:flex;align-items:flex-end" id="lban"><div style="padding:14px;background:linear-gradient(0deg,var(--bg),transparent);width:100%"><div class="big2">${esc(name)}</div><i class="muted">${esc(title)}</i></div></div>`;
+  if (c?.biography?.quote) h += `<div class="card"><i>«${esc(strip(c.biography.quote).join(" "))}»</i></div>`;
+  if (skins.length > 1) h += `<div class="card"><h2>Skins</h2><div style="display:flex;gap:8px;overflow-x:auto">${skins.map(s => `<img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${id}_${s.num}.jpg" style="height:170px;border-radius:10px" alt="" onclick="$('#lban').style.backgroundImage='url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_${s.num}.jpg)'" onerror="this.remove()">`).join("")}</div></div>`;
+  if (found.length) h += `<div class="card"><h2>Relacions</h2>${found.slice(0, 12).map(f => `<p><b onclick="openChampLore('${f.ch.id}')"><img src="${pic(f.k)}" style="width:26px;height:26px;border-radius:50%;vertical-align:middle"> ${esc(f.ch.n)}</b>${f.hits.length ? "<br>" + f.hits.slice(0, 2).map(s => `<small>«${esc(s)}»</small>`).join("<br>") : ""}</p>`).join("")}</div>`;
+  h += `<div class="card"><h2>Història</h2>${bio.map(p => `<p>${esc(p)}</p>`).join("") || `<p class="muted">No s'ha pogut llegir.</p>`}</div>`;
+  $("#pBody").innerHTML = h;
+}
+function openMap(){
+  const R = window.LORE_REGIONS_APP;
+  openPage("Mapa de Runaterra", `<div style="overflow-x:auto;margin:0 -14px"><svg viewBox="0 0 1875 916" style="width:900px;height:auto;display:block"><image href="runeterra.jpg" width="1875" height="916"/>${Object.entries(R).filter(([, r]) => r.p).map(([k, r]) => `<circle cx="${r.p[0]}" cy="${r.p[1]}" r="60" fill="transparent" stroke="${r.c}" stroke-width="6" onclick="openRegion('${k}')"/>`).join("")}</svg></div><p class="muted">Llisca el mapa i toca una regió, o tria-la aquí:</p><div class="chips">${Object.entries(R).map(([k, r]) => `<span class="chip" style="border:1px solid ${r.c}" onclick="openRegion('${k}')">${esc(r.n)}</span>`).join("")}<span class="chip" onclick="openRegion('bandle-city')">Ciutat de Bandle</span><span class="chip" onclick="openRegion('runeterra')">Sense regió</span></div><div id="reg" style="margin-top:12px"></div>`);
+}
+// when Riot's site doesn't answer: the region of each champion in the official lore (as on the computer)
+const LORE_FAC_FB = {freljord: "Anivia Ashe Aurora Braum Gnar Gragas Lissandra Nunu Olaf Ornn Sejuani Trundle Tryndamere Udyr Volibear", demacia: "Fiora Galio Garen JarvanIV Kayle Lucian Lux Morgana Poppy Quinn Shyvana Sona Sylas Vayne XinZhao", noxus: "Ambessa Briar Cassiopeia Darius Draven Katarina Kled LeBlanc Mel Mordekaiser Rell Riven Samira Sion Swain Talon Vladimir", ionia: "Ahri Akali Hwei Irelia Ivern Jhin Karma Kayn Kennen LeeSin Lillia MasterYi Rakan Sett Shen Syndra Varus Wukong Xayah Yasuo Yone Yunara Zed", piltover: "Caitlyn Camille Ezreal Heimerdinger Jayce Orianna Seraphine Vi", zaun: "Blitzcrank DrMundo Ekko Janna Jinx Renata Singed Twitch Urgot Viktor Warwick Zac Zeri Ziggs", bilgewater: "Fizz Gangplank Graves Illaoi MissFortune Nautilus Nilah Pyke TahmKench TwistedFate", "shadow-isles": "Elise Gwen Hecarim Kalista Karthus Maokai Thresh Viego Yorick", targon: "Aphelios AurelionSol Diana Leona Pantheon Soraka Taric Zoe", shurima: "Akshan Amumu Azir KSante Naafiri Nasus Rammus Renekton Sivir Taliyah Xerath", ixtal: "Malphite Milio Neeko Nidalee Qiyana Rengar Skarner Zyra", void: "BelVeth ChoGath KaiSa Kassadin KhaZix KogMaw Malzahar RekSai VelKoz", "bandle-city": "Corki Lulu Rumble Teemo Tristana Veigar Vex Yuumi"};
+let uniIndex = null;
+async function openRegion(k){
+  const r = window.LORE_REGIONS_APP[k] || {n: k === "bandle-city" ? "Ciutat de Bandle" : "Sense regió", c: "#b5c0c3"}, el = $("#reg");
+  el.innerHTML = `<p class="muted">Carregant…</p>`;
+  if (!uniIndex) { uniIndex = {}; try { const walk = v => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") { if (v.slug && v["associated-faction-slug"]) uniIndex[v.slug] = v["associated-faction-slug"]; Object.values(v).forEach(walk); } }; walk(await getJSON(`${L_UNI.replace("es_es", "en_us")}/search/index.json`)); } catch (e) {} }
+  const alias = {"mount-targon": "targon", "the-void": "void", unaffiliated: "runeterra", bandle: "bandle-city"};
+  const fbOf = id => { for (const [r, l] of Object.entries(LORE_FAC_FB)) if (l.split(" ").some(x => x.toLowerCase() === id.toLowerCase())) return r; return "runeterra"; };
+  const list = Object.entries(champs).filter(([, c]) => { const f = uniIndex[loreSlug(c.id)]; return (f ? alias[f] || f : fbOf(c.id)) === k; }).sort((a, b) => a[1].n.localeCompare(b[1].n));
+  el.innerHTML = `<h2 style="color:${r.c}">${esc(r.n)} (${list.length})</h2><div class="cg">${list.map(([kk, c]) => `<button onclick="openChampLore('${c.id}')"><img src="${pic(kk)}" alt="">${esc(c.n)}</button>`).join("") || `<p class="muted">No s'ha pogut llegir la llista de Riot.</p>`}</div>`;
+}
+window.LORE_REGIONS_APP = {freljord: {n: "Freljord", c: "#8fc6e8", p: [532, 137]}, demacia: {n: "Demacia", c: "#d8c58a", p: [472, 321]}, noxus: {n: "Noxus", c: "#e0574a", p: [828, 233]},
+  ionia: {n: "Jònia", c: "#e48ab8", p: [1279, 182]}, piltover: {n: "Piltover", c: "#e0aa45", p: [990, 437]}, zaun: {n: "Zaun", c: "#6cc47a", p: [990, 497]},
+  bilgewater: {n: "Bilgewater", c: "#4fb0c6", p: [1301, 529]}, "shadow-isles": {n: "Illes de l'Ombra", c: "#45d1b5", p: [1408, 703]}, targon: {n: "Targon", c: "#9d90ee", p: [629, 694]},
+  shurima: {n: "Shurima", c: "#e9bd62", p: [884, 675]}, ixtal: {n: "Ixtal", c: "#5cc78a", p: [1068, 655]}, void: {n: "El Buit", c: "#b06ad4", p: [1080, 835]}};
+
+showTab(tab);

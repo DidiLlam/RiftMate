@@ -28,6 +28,7 @@ jobs:
         run: |
           pip install --quiet pillow
           python3 tools/android_champs.py android/app/src/main/assets/champs
+          cp runeterra.jpg android/app/src/main/assets/runeterra.jpg
       - name: Build
         env:
           # the signing key's password: the key only signs this app (an update must come with the same key)
