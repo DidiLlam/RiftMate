@@ -132,6 +132,7 @@ async function openReport(date){
     const k = r.kda || [0, 0, 0], win = r.result === "Victòria";
     let h = `<div class="card"><div class="li ${win ? "win" : r.result === "Derrota" ? "lose" : ""}" style="margin:0">${imgId(champIdOf(r.champion))}<div class="x"><b class="rs">${esc(r.result || "")}</b><small>${esc(r.champion)} contra ${esc(r.opponent || "?")} · ${mm(r.duration)} · ${esc(r.date)}</small></div>${imgId(champIdOf(r.opponent))}</div>
       <div class="kv"><div><span>KDA</span><b>${k.join("/")}</b></div><div><span>CS/min</span><b>${r.cs_rate?.total ?? "—"}</b></div><div><span>Morts abans del 15</span><b>${r.deaths15 ?? "—"}</b></div></div></div>`;
+    h += `<div class="card"><h2>Les teves notes</h2><textarea id="rNote" rows="3" style="width:100%;box-sizing:border-box">${esc(r.note || "")}</textarea><button class="btn" style="margin-top:8px" onclick="saveNote('${esc(r.date)}')">Desar la nota</button> <small class="muted" id="rNoteOk"></small></div>`;
     if (r.ai_review) h += `<div class="card"><h2>Lliçons de la IA</h2><p>${esc(r.ai_review)}</p></div>`;
     if (r.video?.summary) h += `<div class="card"><h2>Coach de vídeo</h2><p>${esc(r.video.summary)}</p></div>`;
     if ((r.tips || []).length) h += `<div class="card"><h2>Què millorar</h2><ul class="tips">${r.tips.map(t => `<li>${esc(typeof t === "string" ? t : t.text || "")}</li>`).join("")}</ul></div>`;
@@ -143,6 +144,11 @@ async function openReport(date){
   };
   const c = cached("report", date); if (c) el.innerHTML = render(c);
   try { const r = await ask("report", date); if (!$("#page").hidden) $("#pBody").innerHTML = render(r); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+function saveNote(date){
+  const text = $("#rNote").value; send({a: "note", date, text});
+  try { const k = "c:report|" + date, c = JSON.parse(localStorage.getItem(k) || "null"); if (c) { c.note = text; localStorage.setItem(k, JSON.stringify(c)); } } catch (e) {}
+  $("#rNoteOk").textContent = "Desada.";
 }
 function champIdOf(name){ idx(); const n = String(name || "").toLowerCase().replace(/[^a-z0-9]/g, ""); for (const [k, c] of Object.entries(champs)) if (c.id.toLowerCase() === n || c.n.toLowerCase().replace(/[^a-z0-9]/g, "") === n) return c.id; return ""; }
 
@@ -175,13 +181,28 @@ async function openGuide(id){
 
 // ---------- More: lore, Best plays, friends, study ----------
 function drawMes(){
-  $("#tMes").innerHTML = `<div class="menu"><button onclick="openLore()">📜 Lore dels campions</button><button onclick="openMap()">🗺 Mapa de Runaterra</button><button onclick="openPlays()">🎬 Best plays</button><button onclick="openFriends()">👥 Amics</button><button onclick="openStudy()">🧠 Repàs</button></div>`;
+  $("#tMes").innerHTML = `<div class="menu"><button onclick="openLore()">📜 Lore dels campions</button><button onclick="openMap()">🗺 Mapa de Runaterra</button><button onclick="openPlays()">🎬 Best plays</button><button onclick="openMeta()">📊 Meta dels Challengers</button><button onclick="openFriends()">👥 Amics</button><button onclick="openStudy()">🧠 Repàs</button></div>`;
 }
 async function openPlays(){
   const el = openPage("Best plays", `<p class="muted">Carregant…</p>`);
   const render = d => (d.plays || []).slice(0, 40).map(p => `<div class="card"><p><b>${esc(p.t)}</b> · <span class="tier">${p.s}</span><br><small class="muted">${esc(p.n)} · ${esc(nameId(p.c) || p.c)}${p.w ? " · " + esc(p.w) : ""}</small></p>${p.vurl ? `<video controls preload="none" src="${esc(p.vurl)}"></video><p><button onclick="RMb.open('${esc(p.vurl)}')">Compartir / obrir</button></p>` : ""}</div>`).join("") || `<p class="muted">Encara no hi ha jugades al rànquing.</p>`;
   const c = cached("ranking"); if (c) el.innerHTML = render(c);
   try { const d = await ask("ranking"); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+async function openMeta(pos){
+  pos = pos || localStorage.getItem("metaPos") || "MIDDLE"; localStorage.setItem("metaPos", pos);
+  const P = [["TOP", "Top"], ["JUNGLE", "Jungla"], ["MIDDLE", "Mid"], ["BOTTOM", "ADC"], ["UTILITY", "Suport"]];
+  const el = openPage("Meta dels Challengers", `<p class="muted">Carregant…</p>`);
+  const render = d => {
+    const bar = `<div class="chips" style="margin-bottom:10px">${P.map(([k, n]) => `<button class="chip" style="${k === pos ? "outline:2px solid #c8aa6e" : ""}" onclick="openMeta('${k}')">${n}</button>`).join("")}</div>`;
+    if (!d || !d.key) return bar + `<p class="muted">Cal la clau de Riot a l'ordinador.</p>`;
+    const rows = (d.rows || []).filter(r => r.n >= 3).slice(0, 30);
+    if (!rows.length) return bar + `<p class="muted">${d.busy ? "L'ordinador està llegint partides dels Challengers. Torna-ho a mirar d'aquí a una estona." : "Encara no hi ha partides llegides. Obre la pestanya Meta a l'ordinador."}</p>`;
+    return bar + `<div class="card">${rows.map(r => `<div class="li" style="margin:0 0 6px">${imgId(r.c)}<div class="x"><b>${esc(nameId(r.c) || r.c)}</b><small>${r.n} partides · es tria al ${(100 * r.n / Math.max(1, d.games)).toFixed(1)}% · guanya el ${Math.round(100 * r.w / r.n)}%${r.n < 20 ? " (poques)" : ""}</small></div></div>`).join("")}</div>
+      <p class="muted">${d.games} partides dels últims 14 dies dels Challenger i Grandmaster del teu servidor.</p>`;
+  };
+  const c = cached("meta", pos); if (c) el.innerHTML = render(c);
+  try { const d = await ask("meta", pos); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
 }
 const ST_TXT = {game: "🎮 En partida", select: "🧩 Seleccionant", queue: "⏳ En cua", online: "🟢 Connectat", offline: "⚫ Desconnectat"};
 async function openFriends(){

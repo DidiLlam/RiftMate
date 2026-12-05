@@ -365,6 +365,11 @@ func qpHandle(topic, msg string) {
 		}()
 		return
 	}
+	if a == "note" { // a note on a game, written on the phone
+		setNote(vals.Get("date"), vals.Get("text"))
+		logf("App del mòbil: nota a la partida %s", vals.Get("date"))
+		return
+	}
 	if a == "state" { // the app opened: what's happening now
 		var phase string
 		lcuGet("/lol-gameflow/v1/gameflow-phase", &phase)

@@ -48,6 +48,9 @@ func mobileSummary(r map[string]any) map[string]any {
 	if lp, ok := r["lp"].(map[string]any); ok {
 		s["lp"] = map[string]any{"delta": lp["delta"], "queue": lp["queue"]}
 	}
+	if n := loadNotes()[fmt.Sprint(r["date"])]; n != "" {
+		s["note"] = n
+	}
 	s["id"] = ddIDByName(fmt.Sprint(r["champion"]))
 	s["oid"] = ddIDByName(fmt.Sprint(r["opponent"]))
 	return s
@@ -121,6 +124,12 @@ func mobileData(w, q string) any {
 			rk = []byte("null")
 		}
 		return map[string]any{"rank": json.RawMessage(rk), "games": games, "lp": lp, "today": time.Now().Format("2006-01-02")}
+	case "meta": // the top of your server, by position (the PC reads it; the phone only shows it)
+		pos := q
+		if pos == "" {
+			pos = "MIDDLE"
+		}
+		return json.RawMessage(localGet("/api/meta?pos=" + pos))
 	case "hist":
 		out := []map[string]any{}
 		for _, r := range mobileReports(80) {
@@ -130,6 +139,7 @@ func mobileData(w, q string) any {
 	case "report":
 		for _, r := range mobileReports(0) {
 			if r["date"] == q {
+				r["note"] = loadNotes()[q]
 				return r
 			}
 		}
