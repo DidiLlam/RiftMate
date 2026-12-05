@@ -1,7 +1,7 @@
 {
- "version": "3.3.0",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.0.exe",
- "size": 10841088,
- "sha256": "9a28e1a027dbb7bd6f7d32de19ec63af0655870c7621ecf380c53d5ba57c79f4",
- "notes": "- Mòbil: nou enllaç per MQTT (servidor públic d'EMQX), sense el límit de 250 missatges al dia de ntfy i més ràpid\n- Tot va xifrat d'extrem a extrem (AES-256) amb una clau que només tenen el PC i el teu mòbil\n- Si MQTT no connecta, el PC i l'app tornen sols a ntfy com abans"
+ "version": "3.3.1",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.1.exe",
+ "size": 10842112,
+ "sha256": "36199153985b67d7ddfbe5d4ffdf854109315ac4f064c145dda60eef400133e1",
+ "notes": "- Mòbil: el PC respon per MQTT sempre que està connectat, encara que la pregunta hagi arribat per ntfy\n- Mòbil: en obrir l'app, espera uns segons que connecti MQTT abans de fer servir ntfy\n- Mòbil: a Més es veu per on va la connexió (MQTT o ntfy)"
 }
