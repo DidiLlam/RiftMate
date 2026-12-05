@@ -1,0 +1,797 @@
+<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RiftMate</title>
+<style>
+:root{--bg:#0c1311;--panel:#141e1b;--fg:#e6eeeb;--muted:#8fa39c;--line:#26332f;--orange:#ff8f3a;--ready:#2fc49c;--gold:#d6aa5a;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px 14px 40px}
+h1{font-size:1.15rem;margin:0 0 14px;display:flex;align-items:center;gap:8px}h1 i{color:var(--gold);font-style:normal}h1 small{margin-left:auto;font-size:.75rem;color:var(--muted);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:1.1rem;display:flex;justify-content:space-between;align-items:baseline}.card h2 small{color:var(--orange);font-variant-numeric:tabular-nums;font-size:1rem}
+p{margin:6px 0}.muted{color:var(--muted)}.ok{color:var(--ready)}.warn{color:var(--orange)}
+button{border:0;border-radius:12px;padding:12px 14px;font:700 1rem system-ui;background:#1d2a26;color:var(--fg)}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0c1311;color:var(--fg);font-size:1rem}
+.big{display:flex;gap:10px}.big button{flex:1;padding:22px 8px;font-size:1.2rem}.acc{background:#1f8f6e;color:#fff}.dec{background:#3a2323;color:#ff9a9a}
+.tm{display:flex;gap:6px;margin:6px 0;align-items:center}.tm b{font-size:.7rem;color:var(--muted);width:46px;flex:none}
+.tm img,.tm i{width:36px;height:36px;border-radius:8px;background:#0008;display:inline-block}.tm img.h{opacity:.45}.tm img.me{outline:2px solid var(--orange)}.tm img.x{filter:grayscale(1) brightness(.6)}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;max-height:48vh;overflow:auto;margin-top:8px}
+.gr button{padding:4px;background:none;color:var(--muted);font-size:.66rem;font-weight:600;border:2px solid transparent;min-width:0}.gr button img{width:100%;aspect-ratio:1;border-radius:10px;display:block}
+.gr button.sel{border-color:var(--orange);color:var(--fg)}
+.gr .gh{grid-column:1/-1;margin:4px 0 0;font-size:.75rem;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+#pickBox .lock{position:sticky;bottom:0}
+.lock{width:100%;margin-top:10px;padding:16px;font-size:1.1rem;background:var(--orange);color:#1a0f05}.lock:disabled{opacity:.35}
+.sp{display:flex;gap:8px}.sp select{flex:1;padding:12px;border-radius:10px;background:#0c1311;color:var(--fg);border:1px solid var(--line);font-size:1rem}
+.pg{display:flex;flex-direction:column;gap:6px;margin-top:8px}.pg button{text-align:left}.pg button.cur{outline:2px solid var(--ready)}
+.chal{width:100%;background:#2c3f6b;color:#fff}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.sw{display:flex;align-items:center;gap:10px}.sw input{width:22px;height:22px}
+.wait{text-align:center;padding:30px 10px}.wait b{display:block;font-size:1.2rem;margin-bottom:6px}
+.upd{background:#2c3f6b;border-color:#3d5694}
+body{padding-bottom:84px}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0f1816;border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom));z-index:50}
+#nav button{flex:1;background:none;color:var(--muted);font-size:.68rem;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:10px}
+#nav button span{font-size:1.15rem;line-height:1}#nav button.on{color:var(--gold)}
+#page{position:fixed;inset:0;background:var(--bg);z-index:60;overflow:auto;padding:0 14px 40px}
+.pbar{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 0;z-index:2}.pbar button{padding:8px 12px}.pbar b{font-size:1.05rem}
+.li{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);margin-bottom:8px;border-left:4px solid var(--line)}
+.li.win{border-left-color:#36d1c4}.li.lose{border-left-color:#ff5b45}.li img{width:44px;height:44px;border-radius:10px;flex:none}.li .x{flex:1;min-width:0}.li .x b{display:block}.li small{color:var(--muted)}
+.li .r{text-align:right;font-variant-numeric:tabular-nums}.win .rs{color:#36d1c4}.lose .rs{color:#ff5b45}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.kv div{background:#0f1816;border-radius:10px;padding:8px;text-align:center}.kv span{display:block;font-size:.7rem;color:var(--muted)}.kv b{font-size:1.05rem}
+.big2{font-size:1.6rem;font-weight:800}.tier{color:var(--gold)}
+ul.tips{margin:6px 0;padding-left:18px}ul.tips li{margin:4px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:4px 10px;border-radius:999px;background:#1d2a26;font-size:.8rem}
+.cg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cg button{background:var(--panel);padding:8px 4px;font-size:.7rem;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--fg)}.cg img{width:56px;height:56px;border-radius:12px}
+.menu button{width:100%;text-align:left;margin-bottom:8px;padding:16px;font-size:1.05rem;background:var(--panel);border:1px solid var(--line)}
+video{width:100%;border-radius:12px;background:#000}
+
+/* the match history, as on the PC */
+.mh{--rc:#8a93a6;--mhbg:#171b26;--mhw:#36d1c4;--mhl:#ff5b45;--mhg:#e9b44c;--mhbd:#7a5c28;display:grid;grid-template-columns:56px 1fr;gap:10px 12px;align-items:start;border:1px solid #ffffff14;border-radius:14px;padding:12px;margin-bottom:10px;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--rc) 24%,var(--mhbg)) 0%,color-mix(in srgb,var(--rc) 8%,var(--mhbg)) 45%,var(--mhbg) 85%)}
+.mh.win{--rc:var(--mhw)}.mh.lose{--rc:var(--mhl)}.mh.mvp{--rc:var(--mhg)}
+.mh .chp{position:relative;width:56px;height:56px}.mh .chp img{width:56px;height:56px;border-radius:12px;display:block;border:2px solid var(--rc);box-sizing:border-box}
+.mh .chp span{position:absolute;right:-5px;bottom:-5px;background:var(--panel);border:1px solid var(--line);border-radius:999px;font:600 .62rem/1.4 monospace;padding:0 5px}
+.mh .mid{display:flex;flex-direction:column;gap:7px;min-width:0}
+.mh .hd{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:.74rem}.mh .hd b{font-size:1.05rem;color:var(--rc)}
+.mh .hd .lp{font-weight:700;font-size:.82rem}.mh .hd .lp.up{color:var(--mhw)}.mh .hd .lp.dn{color:var(--mhl)}
+.mh .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mh .st{display:flex;flex-direction:column}.mh .st b{font-size:.9rem;white-space:nowrap}.mh .st small{color:var(--muted);font-size:.7rem}
+.mh .st b.kda{color:var(--muted)}.mh .st b.kda.ok{color:var(--fg)}.mh .st b.kda.hi{color:var(--mhg)}
+.mh .sr{display:grid;grid-template-columns:20px 20px;gap:3px}.mh .sr img{width:20px;height:20px;border-radius:5px;display:block;background:#0004}.mh .sr img.rn{border-radius:50%}
+.mh .itm{display:grid;grid-template-columns:repeat(4,24px);gap:3px}.mh .itm span{width:24px;height:24px;border-radius:5px;background:#ffffff12;overflow:hidden}.mh .itm img{width:24px;height:24px;display:block}.mh .itm span.trk{border-radius:50%}
+.mh .bdg{display:flex;gap:5px;flex-wrap:wrap}.mh .bdg span{font-size:.7rem;font-weight:600;padding:2px 9px;border-radius:8px;border:1px solid var(--mhbd);color:#e3c98f;background:#ffffff0d}
+.mh .bdg span.pl{border-color:#5a4a2a;color:var(--muted)}.mh .bdg span.vio{border-color:#7d5ac9;color:#b79cf0}.mh .bdg span.top{border-color:var(--mhg);color:var(--mhg)}
+.mh .ppl{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:.72rem;color:#c9d3dc}.mh .ppl div{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh .ppl img{width:16px;height:16px;border-radius:4px;flex:none}.mh .ppl .me{color:#fff;font-weight:700}
+/* the rank emblem: Riot's picture has a lot of empty room around it, so it's cut to the emblem */
+.embx,.embl,.embr,.embs{display:inline-block;position:relative;overflow:hidden;flex:none;vertical-align:middle}
+.embx img,.embl img,.embr img,.embs img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:250%;height:250%;object-fit:contain}
+.embl{width:84px;height:84px}.embr{width:96px;height:96px;float:right;margin:-6px -6px 0 6px}.embs{width:22px;height:22px}.embx{width:40px;height:40px}
+.rk{display:grid;grid-template-columns:84px 1fr auto;gap:4px 12px;align-items:center}.rkt b{display:block;font-size:1.3rem}.rkt small,.rkw small{color:var(--muted)}.rkw{text-align:right}.rkw b{display:block}
+.rkn{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px;display:flex;align-items:center;gap:6px;font-size:.9rem}.rkn b{color:#3fd07a}
+.lpc .lph{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.lpc .lph small{color:var(--muted)}.lossc{color:#ff5b45}
+/* a game's scoreboard */
+.sbx{background:#141a24;border:1px solid #ffffff14;border-radius:14px;padding:10px;margin:-4px 0 12px}.sbx h3{margin:2px 0 8px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sbh{font-size:.82rem;margin:10px 0 6px}.sbh b.blue{color:#5aa9ff}.sbh b.red{color:#ff6b6b}.sbh small{display:block;color:var(--muted);font-size:.72rem;margin-top:2px}.sbh .bans{display:flex;gap:3px;margin-top:4px}.sbh .bans img{width:18px;height:18px;border-radius:4px;filter:grayscale(.7)}
+.sbr{border-top:1px solid #ffffff10;padding:7px 4px;display:flex;flex-direction:column;gap:5px}.sbr.me{background:#e9b44c22;border-radius:8px}
+.sbr .c1{display:grid;grid-template-columns:36px 40px 1fr auto;gap:8px;align-items:center}
+.chp2{position:relative;width:34px;height:34px}.chp2 img{width:34px;height:34px;border-radius:50%;display:block}.chp2 span{position:absolute;right:-4px;bottom:-4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;font:600 .58rem/1.4 monospace;padding:0 4px}
+.sbr .sp{display:grid;grid-template-columns:18px 18px;gap:2px}.sbr .sp img{width:18px;height:18px;border-radius:3px;display:block;background:#0004}.sbr .sp img.rn{border-radius:50%}
+.sbr .nm{min-width:0;display:flex;align-items:center;gap:5px;flex-wrap:wrap}.sbr .nm b{font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}.sbr.me .nm b{color:#e9b44c}
+.sbr .bb{font:700 .62rem monospace;border-radius:5px;padding:1px 5px;background:#ffffff1f}.sbr .bb.mvp{background:#c8962a;color:#1b1203}.sbr .bb.ace{background:#7d5ac9;color:#fff}
+.sbr .tr{display:inline-flex;align-items:center;gap:1px;font:600 .66rem monospace;color:var(--muted)}
+.sbr .kd{text-align:right;font-family:monospace;font-size:.8rem;white-space:nowrap}.sbr .kd small{display:block;color:var(--muted);font-size:.66rem}.sbr .kd small.hi{color:#e9b44c}
+.sbr .c2{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding-left:44px}.sbr .c2 small{color:var(--muted);font-size:.68rem;text-align:right}
+.sbr .its{display:flex;gap:2px}.sbr .its span{width:20px;height:20px;border-radius:4px;background:#ffffff12;overflow:hidden}.sbr .its img{width:20px;height:20px;display:block}.sbr .its span.tk{border-radius:50%;margin-left:3px}
+.sbr .dm{grid-column:1/-1;display:flex;align-items:center;gap:8px}.sbr .dm b{font:700 .72rem monospace;min-width:52px}.sbr .dm i{flex:1;height:5px;border-radius:3px;background:#ffffff14;overflow:hidden}.sbr .dm em{display:block;height:100%;border-radius:3px}
+.sbr.blue .dm em{background:#5aa9ff}.sbr.red .dm em{background:#ff6b6b}
+.avs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.avs figure{margin:0}.avs video{width:100%;border-radius:10px;background:#000;display:block}.avs figcaption{font-size:.75rem;color:var(--muted);text-align:center;margin-top:3px}
+.yvs{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}.yv{flex:none;width:190px;padding:0;background:none;text-align:left;font-weight:500;font-size:.78rem}.yv img{width:190px;height:107px;object-fit:cover;border-radius:10px;display:block;background:#0006}.yv span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;color:var(--fg)}
+.ytov{position:fixed;inset:0;background:#000;z-index:99;display:flex;align-items:center}.ytov iframe{width:100%;aspect-ratio:16/9;border:0}.ytov button{position:absolute;top:10px;right:10px}
+</style></head><body>
+<h1><i>⬡</i> RiftMate <small id="st"></small></h1>
+<div id="upd"></div>
+<div id="csBanner"></div>
+<section class="tab" id="tPartida">
+<div id="app"></div>
+<div class="card" id="pickBox" hidden><input id="q" placeholder="Busca un campió" autocomplete="off"><div class="gr" id="gr"></div><button class="lock" id="lockBtn" disabled>Bloquejar</button></div>
+<div id="rest"></div>
+</section>
+<section class="tab" id="tRang" hidden></section>
+<section class="tab" id="tPartides" hidden></section>
+<section class="tab" id="tGuies" hidden></section>
+<section class="tab" id="tMes" hidden></section>
+<div id="page" hidden><div class="pbar"><button id="pBack">‹ Enrere</button><b id="pTitle"></b></div><div id="pBody"></div></div>
+<nav id="nav"><button data-t="Partida"><span>⚔</span>Partida</button><button data-t="Rang"><span>▲</span>Rang</button><button data-t="Partides"><span>☰</span>Partides</button><button data-t="Guies"><span>✦</span>Guies</button><button data-t="Mes"><span>⋯</span>Més</button></nav>
+<script>
+const BASE = (!window.RM && new URLSearchParams(location.search).get("base")) || "https://ntfy.sh";   // ?base= only for tests in a browser
+const RMb = window.RM || {topic: () => localStorage.getItem("topic") || "", setTopic: t => localStorage.setItem("topic", t), listening: () => true, setListening: () => {}, vibrate: () => {}, version: () => 0, open: u => window.open(u), batteryOk: () => true, askBattery: () => {}};
+const SP = {4: "Flash", 14: "Ignite", 12: "Teleport", 7: "Heal", 3: "Exhaust", 21: "Barrier", 6: "Ghost", 1: "Cleanse", 11: "Smite"};
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const $ = s => document.querySelector(s);
+let topic = RMb.topic(), cs = null, csAt = 0, champs = {}, ver = "", sel = 0, selType = "", msg = "", es = null, lastSeen = 0;
+
+// the champions: names and pictures come inside the app (assets/champs, made when the app is built), so the grid
+// is there at once; a champion newer than the app is read from Riot's Data Dragon
+async function loadChamps(){
+  try { const d = await (await fetch("champs/champs.json")).json(); champs = d.map; ver = d.ver; } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem("champsNew") || "null"); if (c) Object.assign(champs, c); } catch (e) {}
+  draw();
+}
+async function loadNewChamps(keys){
+  const miss = keys.filter(k => !champs[k]); if (!miss.length || loadNewChamps.busy) return;
+  loadNewChamps.busy = true;
+  try {
+    const v = (await (await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json())[0];
+    const d = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${v}/data/es_ES/champion.json`)).json();
+    const add = {}; for (const c of Object.values(d.data)) if (!champs[c.key]) add[c.key] = {id: c.id, n: c.name, v};
+    Object.assign(champs, add); localStorage.setItem("champsNew", JSON.stringify(add)); gridSig = ""; draw();
+  } catch (e) {}
+}
+const cName = k => champs[k]?.n || ("#" + k);
+const pic = k => champs[k]?.v ? `https://ddragon.leagueoflegends.com/cdn/${champs[k].v}/img/champion/${champs[k].id}.png` : `champs/${k}.webp`;
+const img = (k, cls) => k > 0 && champs[k] ? `<img class="${cls || ""}" src="${pic(k)}" alt="">` : `<i></i>`;
+
+let appAt = Date.now();
+async function send(o){ if (o?.a !== "state") RMb.vibrate(); const body = typeof o === "string" ? o : JSON.stringify(o);
+  // MQTT first (encrypted, no daily limit). Just after the app opens the link may still be connecting: wait for it
+  // a few seconds rather than going by ntfy.sh at once
+  if (window.RM?.relaySend) {
+    while (!RM.relayUp() && Date.now() - appAt < 8000) await new Promise(r => setTimeout(r, 250));
+    try { if (RM.relaySend(body)) return; } catch (e) {}
+  }
+  return fetch(`${BASE}/${topic}-r`, {method: "POST", body}).catch(() => { msg = "No hi ha connexió."; draw(); }); }
+
+// a message from the computer (over ntfy or MQTT): the champion select, answers, data for the other screens
+function gotMsg(text, att){
+  let d; try { d = JSON.parse(text); } catch (e) { return; }
+  if (d.t === "link") { linkUp = d.up; if (d.up) send({a: "state"}); return; }
+  lastSeen = Date.now();
+  if (d.t === "data") { window.onData && onData(d, att); return; }
+  if (d.t === "vid") { window.onVid && onVid(d); return; }
+  if (d.t === "res") {
+    msg = d.ok ? "Fet." : d.why === "no_data" ? "No tinc partides de Challengers d'aquest campió." : (d.runes === false && d.runes_why === "full") ? "El client no té cap pàgina de runes lliure: esborra'n una." : "No s'ha pogut: " + (d.why || "?");
+    if (d.a === "challenger" && d.ok) msg = d.runes ? "Runes dels Challengers posades." : msg;
+  } else if (d.at && (!csAt || d.at >= csAt)) { cs = d; csAt = d.at; if (cs.phase !== "ChampSelect") { sel = 0; selType = ""; } }
+  draw();
+}
+let linkUp = false;
+window.rmRelay = text => gotMsg(text);
+// what the computer says ("<topic>-s"): the champion select, and the answers to what you did
+function listen(){
+  if (es) es.close();
+  if (!topic) return;
+  es = new EventSource(`${BASE}/${topic}-s/sse?since=3m`);
+  es.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.event && m.event !== "message") return;
+    gotMsg(m.message, m.attachment);
+  };
+  es.onerror = () => { $("#st").textContent = "reconnectant…"; };
+  es.onopen = () => { $("#st").textContent = ""; };
+}
+// the app comes back to the front: what's happening now
+window.rmWake = () => { appAt = Date.now(); topic = RMb.topic(); if (topic) { if (!es || es.readyState === 2) listen(); send({a: "state"}); } draw(); if (Date.now() - (checkUpdate.at || 0) > 600000) checkUpdate(); };
+
+function pair(){
+  const t = $("#tp").value.trim();
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(t)) { msg = "Aquest tema no és vàlid."; draw(); return; }
+  RMb.setTopic(t); topic = t; listen(); send({a: "state"}); draw();
+}
+function unpair(){ if (confirm("Desvincular aquest ordinador?")) { RMb.setTopic(""); localStorage.removeItem("topic"); topic = ""; if (es) es.close(); draw(); } }
+
+function draw(){
+  const el = $("#app");
+  if (!topic) {
+    el.innerHTML = `<div class="card"><h2>Vincula'l amb el teu ordinador</h2>
+      <p>1. A l'ordinador, obre RiftMate → <b>Ajustos</b> → <b>Acceptar i triar des del mòbil</b> i activa-ho.</p>
+      <p>2. Escaneja el codi <b>"Vincular l'app"</b> amb la càmera del mòbil, o escriu aquí el tema que hi surt:</p>
+      <input id="tp" placeholder="riftmate-q-…" autocapitalize="off" autocorrect="off"><p></p><button class="lock" onclick="pair()">Vincular</button>
+      ${msg ? `<p class="warn">${esc(msg)}</p>` : ""}</div>`;
+    return;
+  }
+  const phase = cs?.phase || "";
+  let h = "", rest = "", a = null, mine = false;
+  if (phase === "ReadyCheck") {
+    h = `<div class="card"><h2>Partida trobada!</h2><div class="big"><button class="acc" onclick="send('accept')">Acceptar</button><button class="dec" onclick="send('decline')">Rebutjar</button></div></div>`;
+  } else if (phase === "ChampSelect") {
+    a = cs.turn || cs.next; mine = !!cs.turn;
+    const me = cs.me || {}, tp = a ? (a.type === "ban" ? "banejar" : "triar") : "";
+    const left = cs.left > 0 ? Math.max(0, Math.round(cs.left - (Date.now() - cs.at) / 1000)) : 0;
+    h = `<div class="card"><h2><span>${mine ? "Et toca " + tp : a ? "Després et toca " + tp : me.k && !me.hover ? "Campió triat" : "Selecció de campions"}</span><small id="left">${left ? left + " s" : ""}</small></h2>`;
+    h += `<div class="tm"><b>Equip</b>${(cs.team || []).map(p => img(p.k, (p.hover ? "h " : "") + (p.me ? "me" : ""))).join("")}</div>`;
+    h += `<div class="tm"><b>Rivals</b>${(cs.enemy || []).map(p => img(p.k)).join("")}</div>`;
+    if ((cs.bans || []).length) h += `<div class="tm"><b>Bans</b>${cs.bans.map(k => img(k, "x")).join("")}</div>`;
+    h += `</div>`;
+    if (me.k > 0 && !me.hover) {
+      const opt = v => Object.entries(SP).map(([k, n]) => `<option value="${k}"${+k === v ? " selected" : ""}>${n}</option>`).join("");
+      rest = `<div class="card"><h2><span>Encanteris</span></h2><div class="sp"><select id="s1" onchange="spells()">${opt(me.s1)}</select><select id="s2" onchange="spells()">${opt(me.s2)}</select></div>
+        <h2 style="margin-top:16px"><span>Runes</span></h2><button class="chal" onclick="send({a:'challenger',champ:${me.k}})">Runes dels Challengers de ${esc(cName(me.k))}</button>
+        <div class="pg">${(cs.pages || []).map(p => `<button class="${p.cur ? "cur" : ""}" onclick="send({a:'page',id:${p.id}})">${esc(p.name)}</button>`).join("")}</div></div>`;
+    }
+    if (msg) rest += `<p class="muted">${esc(msg)}</p>`;
+  } else {
+    const listening = RMb.listening();
+    h = `<div class="card wait"><b>Esperant la partida</b><p class="muted">Quan salti, et sonarà un avís per acceptar-la, i aquí podràs fer els bans, el pick i les runes.</p>
+      ${cs && cs.client === false ? `<p class="warn">L'ordinador no troba el client del LoL obert.</p>` : ""}</div>
+      <div class="card"><div class="row"><label class="sw"><input type="checkbox" ${listening ? "checked" : ""} onchange="RMb.setListening(this.checked);draw()"> Avisa'm quan salti la partida</label></div>
+      ${listening && !RMb.batteryOk() ? `<p class="warn">Perquè l'avís arribi a temps, deixa que RiftMate funcioni sense restriccions de bateria.</p><button onclick="RMb.askBattery()">Permetre-ho</button>` : ""}
+      <p class="muted" style="margin-top:12px">Vinculat al tema <code>${esc(topic)}</code> · <a href="#" onclick="unpair();return false" style="color:var(--muted)">desvincular</a></p></div>`;
+  }
+  el.innerHTML = h; $("#rest").innerHTML = rest;
+  drawGrid(a, mine);
+}
+// the grid stays put between messages (no flicker, no scroll lost): rebuilt only when the list changes
+let gridSig = "";
+function drawGrid(a, mine){
+  const box = $("#pickBox");
+  if (!a) { box.hidden = true; return; }
+  box.hidden = false;
+  if (selType !== a.type) { selType = a.type; sel = a.champ || 0; $("#q").value = ""; }
+  const keys = cs.keys || [], fav = a.type === "pick" ? (cs.fav || []).filter(k => keys.includes(k)) : [];
+  loadNewChamps(keys);
+  const sig = a.type + ":" + keys.join(",") + ":" + fav.join(",") + ":" + Object.keys(champs).length;
+  if (sig !== gridSig) {
+    gridSig = sig;
+    const rest = keys.filter(k => !fav.includes(k)).sort((x, y) => cName(x).localeCompare(cName(y)));
+    const btn = k => `<button data-k="${k}" data-n="${esc(cName(k).toLowerCase())}">${img(k)}${esc(cName(k))}</button>`;
+    $("#gr").innerHTML = keys.length ? (fav.length ? `<p class="gh">Els teus</p>${fav.map(btn).join("")}<p class="gh">Tots</p>` : "") + rest.map(btn).join("") : `<p class="muted">Esperant la llista de campions…</p>`;
+    filter();
+  }
+  document.querySelectorAll("#gr button").forEach(b => b.classList.toggle("sel", +b.dataset.k === sel));
+  const lb = $("#lockBtn");
+  lb.disabled = !(mine && sel);
+  lb.textContent = mine ? (a.type === "ban" ? "Banejar " : "Bloquejar ") + (sel ? cName(sel) : "") : "Encara no és el teu torn";
+}
+function pick(k){ sel = k; send({a: "hover", champ: k}); draw(); }
+function filter(){ const v = $("#q").value.toLowerCase(); document.querySelectorAll("#gr button").forEach(b => b.style.display = b.dataset.n.includes(v) ? "" : "none"); document.querySelectorAll("#gr .gh").forEach(p => p.style.display = v ? "none" : ""); }
+$("#q").addEventListener("input", filter);
+$("#gr").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) pick(+b.dataset.k); });
+$("#lockBtn").addEventListener("click", () => { if (sel) send({a: "lock", champ: sel}); });
+function spells(){ send({a: "spells", s1: +$("#s1").value, s2: +$("#s2").value}); }
+// the countdown, between messages
+setInterval(() => { const l = $("#left"); if (l && cs?.left > 0) { const v = Math.max(0, Math.round(cs.left - (Date.now() - cs.at) / 1000)); l.textContent = v ? v + " s" : ""; } }, 500);
+// a newer version of the app
+let updUrl = "";
+function doUpdate(){ if (RMb.update) RMb.update(updUrl); else RMb.open(updUrl); }
+// how the update goes (called by the app)
+window.rmUpd = st => { const m = $("#updMsg"); if (!m) return;
+  m.textContent = {perm: "Permet que RiftMate instal·li les seves actualitzacions (s'ha obert la pantalla) i torna a prémer Actualitzar.", down: "Descarregant…", ready: "Confirma la instal·lació a la pantalla d'Android.", error: "No s'ha pogut descarregar. Torna-ho a provar."}[st] || ""; };
+async function checkUpdate(){
+  checkUpdate.at = Date.now();
+  try {
+    const d = await (await fetch("https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/android.json", {cache: "no-store"})).json();
+    if (d.code > RMb.version()) { updUrl = d.url; $("#upd").innerHTML = `<div class="card upd"><p><b>Hi ha una versió nova de l'app (${esc(d.version)}).</b></p><button id="updBtn" onclick="doUpdate()">Actualitzar</button><p class="muted" id="updMsg"></p></div>`; }
+  } catch (e) {}
+}
+loadChamps(); if (topic) { listen(); send({a: "state"}); } draw(); checkUpdate();
+</script><script>// RiftMate on the phone, beyond the champion select: rank, games and reports, guides, lore, Best plays, friends and
+// study. The computer answers through the relay ({"a":"get"} → a "data" message, or a file when it's big); what
+// came last time shows at once (kept on the phone) and is refreshed in the background.
+
+// ---------- plumbing ----------
+const fetchCb = {};
+let fetchN = 0;
+window.rmFetched = (id, ok, text) => { const f = fetchCb[id]; if (!f) return; delete fetchCb[id]; ok ? f.res(text) : f.rej(new Error("fetch")); };
+// a GET without the browser's cross-site rules (the app does it); in a browser (tests), a normal fetch
+function getText(url){
+  if (window.RM?.fetch) return new Promise((res, rej) => { const id = "f" + (++fetchN); fetchCb[id] = {res, rej}; RM.fetch(url, id); setTimeout(() => { if (fetchCb[id]) { delete fetchCb[id]; rej(new Error("timeout")); } }, 40000); });
+  return fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+}
+const getJSON = url => getText(url).then(t => JSON.parse(t));
+
+const pending = {};
+let reqN = 0;
+// the PC said it got the question
+window.onAck = d => { const p = pending[d.id]; if (p) { p.acked = true; p.pcv = d.v; } };
+// gzip'd base64 -> object
+async function unz(b64){
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  return JSON.parse(txt);
+}
+// the answer of the computer to "get": in pieces (new PCs) or whole / as a file (older ones)
+window.onData = async (d, att) => {
+  const p = pending[d.id]; if (!p) return;
+  p.acked = true;
+  let data;
+  if (d.z) {
+    p.parts = p.parts || []; p.parts[d.i] = d.c;
+    if (p.parts.filter(x => x != null).length < d.n) return;
+    try { data = await unz(p.parts.join("")); } catch (e) { delete pending[d.id]; clearTimeout(p.timer); noPC = NO_READ; return p.rej(e); }
+  } else {
+    data = d.d;
+    if (data === undefined && att?.url) { try { data = await getJSON(att.url); } catch (e) { delete pending[d.id]; clearTimeout(p.timer); noPC = NO_FILE; return p.rej(new Error("file")); } }
+  }
+  delete pending[d.id]; clearTimeout(p.timer); p.res(data);
+};
+// ask the computer; what it said last time is kept (cache key w|q)
+function ask(w, q = ""){
+  return new Promise((res, rej) => {
+    if (!topic) { noPC = NO_PAIR; return rej(new Error("unpaired")); }
+    const id = Date.now().toString(36) + (++reqN);
+    pending[id] = {res: v => { try { localStorage.setItem("c:" + w + "|" + q, JSON.stringify(v)); } catch (e) {} res(v); }, rej,
+      timer: setTimeout(() => { const p = pending[id]; delete pending[id]; noPC = NO_ACK; rej(new Error("timeout")); }, w === "guide" ? 75000 : 45000)};
+    send({a: "get", w, q, id});
+  });
+}
+const cached = (w, q = "") => { try { return JSON.parse(localStorage.getItem("c:" + w + "|" + q) || "null"); } catch (e) { return null; } };
+// why it didn't work, as precisely as the app can tell
+const NO_ACK = `<p class="warn">L'ordinador no ha respost. O RiftMate no està obert al PC, o el relé gratuït (ntfy.sh) ja no accepta més missatges del PC avui (en deixa 250 al dia): llavors torna a funcionar quan es renova el límit.</p>`;
+const NO_LOST_UNUSED = `<p class="warn">L'ordinador ha rebut la petició, però la resposta no ha arribat. Torna-ho a provar; si continua, envia el registre del PC.</p>`;
+const NO_FILE = `<p class="warn">L'ordinador ha respost, però no he pogut baixar la resposta. Actualitza RiftMate al PC (3.2.6 o més nou).</p>`;
+const NO_READ = `<p class="warn">La resposta de l'ordinador ha arribat malmesa. Torna-ho a provar.</p>`;
+const NO_PAIR = `<p class="warn">El mòbil no està vinculat amb l'ordinador: escaneja el codi QR d'Ajustos al PC.</p>`;
+let noPC = NO_ACK;
+// show what's kept, then ask and show the new one
+async function showData(el, w, q, render){
+  const c = cached(w, q);
+  if (c) el.innerHTML = render(c); else el.innerHTML = `<p class="muted">Carregant…</p>`;
+  try { const d = await ask(w, q); el.innerHTML = render(d); }
+  catch (e) { if (!c) el.innerHTML = noPC; else el.insertAdjacentHTML("afterbegin", `<p class="muted">Sense connexió amb l'ordinador: és el que hi havia l'última vegada.</p>`); }
+}
+
+const keyOfId = {};
+function idx(){ if (Object.keys(keyOfId).length) return; for (const [k, c] of Object.entries(champs)) keyOfId[c.id.toLowerCase()] = k; }
+const picId = id => { idx(); const k = keyOfId[String(id || "").toLowerCase()]; return k ? pic(k) : ""; };
+const imgId = (id, cls = "") => { const u = picId(id); return u ? `<img class="${cls}" src="${u}" alt="">` : `<i></i>`; };
+const nameId = id => { idx(); const k = keyOfId[String(id || "").toLowerCase()]; return k ? cName(k) : id; };
+const mm = s => { s = Math.round(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const today = () => new Date().toISOString().slice(0, 10);
+
+// ---------- tabs and pages ----------
+let tab = localStorage.getItem("tab") || "Partida";
+function showTab(t){
+  tab = t; try { localStorage.setItem("tab", t); } catch (e) {}
+  document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== "t" + t);
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  closePage();
+  ({Rang: drawRang, Partides: drawPartides, Guies: drawGuies, Mes: drawMes})[t]?.();
+  window.scrollTo(0, 0);
+}
+$("#nav").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) showTab(b.dataset.t); });
+const pageStack = [];
+function openPage(title, html){
+  pageStack.push({title, html: $("#pBody").innerHTML, prevTitle: $("#pTitle").textContent, open: !$("#page").hidden});
+  $("#pTitle").textContent = title; $("#pBody").innerHTML = html; $("#page").hidden = false; $("#page").scrollTop = 0;
+  history.pushState({p: pageStack.length}, "");
+  return $("#pBody");
+}
+function closePage(){ pageStack.length = 0; $("#page").hidden = true; $("#pBody").innerHTML = ""; }
+function backPage(){
+  const prev = pageStack.pop();
+  if (!prev || !prev.open) { $("#page").hidden = true; $("#pBody").innerHTML = ""; return; }
+  $("#pTitle").textContent = prev.prevTitle; $("#pBody").innerHTML = prev.html;
+}
+$("#pBack").addEventListener("click", () => history.back());
+window.addEventListener("popstate", () => { if (!$("#page").hidden) backPage(); });
+// a game found or a champion select: to the Partida tab; elsewhere, a banner to go there
+let lastPhase = "";
+setInterval(() => {
+  const ph = cs?.phase || "";
+  if (ph !== lastPhase && (ph === "ReadyCheck" || ph === "ChampSelect") && tab !== "Partida") showTab("Partida");
+  lastPhase = ph;
+  $("#csBanner").innerHTML = (ph === "ChampSelect" || ph === "ReadyCheck") && tab !== "Partida" ? `<div class="card" style="border-color:var(--orange)" onclick="showTab('Partida')"><b>${ph === "ReadyCheck" ? "Partida trobada!" : "Selecció de campions en curs"}</b> <span class="muted">Toca per anar-hi</span></div>` : "";
+}, 700);
+
+// ---------- Rank ----------
+const TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"];
+const TIER_CA = {IRON: "Ferro", BRONZE: "Bronze", SILVER: "Plata", GOLD: "Or", PLATINUM: "Platí", EMERALD: "Esmeralda", DIAMOND: "Diamant", MASTER: "Mestre", GRANDMASTER: "Gran Mestre", CHALLENGER: "Challenger"};
+const DIV = {I: 1, II: 2, III: 3, IV: 4};
+const rankAbs = q => { const t = TIERS.indexOf(q.tier); if (t < 0) return null; return t >= 7 ? 2800 + q.lp : t * 400 + (4 - (DIV[q.rank] || 4)) * 100 + q.lp; };
+const absTxt = a => { if (a >= 2800) return `Mestre+ · ${Math.round(a - 2800)} LP`; const t = Math.floor(a / 400), d = 4 - Math.floor((a % 400) / 100); return `${TIER_CA[TIERS[t]]} ${d} · ${Math.round(a % 100)} LP`; };
+function drawRang(){
+  showData($("#tRang"), "home", "", d => {
+    const qs = d.rank?.queues || [], solo = qs.find(q => q.queue === "RANKED_SOLO_5x5");
+    let h = "";
+    if (d.rank?.error) h += `<div class="card"><p class="warn">${d.rank.error === "no_key" ? "A l'ordinador falta la clau de Riot." : esc(d.rank.error)}</p></div>`;
+    for (const q of qs) h += `<div class="card">${emblem(q.tier, "embr")}<p class="muted">${q.queue === "RANKED_SOLO_5x5" ? "Solo/Duo" : "Flex"}</p><div class="big2 tier">${TIER_CA[q.tier] || q.tier} ${TIERS.indexOf(q.tier) >= 7 ? "" : (DIV[q.rank] || "")} · ${q.lp} LP</div><p>${q.wins}V – ${q.losses}D · ${q.wr}%</p></div>`;
+    // today and the LP of your last Solo/Duo games (the account you play with)
+    const lp = (d.lp || []).filter(x => typeof x.d === "number" && (!d.rank?.riot_id || !x.acct || x.acct === d.rank.riot_id));
+    const td = lp.filter(x => String(x.date).startsWith(d.today || today()));
+    if (td.length) { const w = td.filter(x => x.d > 0).length, sum = td.reduce((a, x) => a + x.d, 0);
+      h += `<div class="card"><p class="muted">Avui</p><div class="big2">${w}V – ${td.length - w}D <span style="color:${sum >= 0 ? "#36d1c4" : "#ff5b45"}">${sum >= 0 ? "+" : ""}${sum} LP</span></div></div>`; }
+    if (lp.length >= 3) {
+      const ser = lp.slice(0, 40).reverse(); let acc = 0; const pts = [0, ...ser.map(x => acc += x.d)];
+      const mn = Math.min(...pts), mx = Math.max(...pts), W = 320, H = 120, sx = W / (pts.length - 1), sy = v => H - 8 - (v - mn) / Math.max(1, mx - mn) * (H - 16);
+      h += `<div class="card"><p class="muted">LP de les últimes ${ser.length} partides de Solo/Duo</p><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><polyline fill="none" stroke="#d6aa5a" stroke-width="2.5" points="${pts.map((v, i) => `${(i * sx).toFixed(1)},${sy(v).toFixed(1)}`).join(" ")}"/></svg><p class="muted">${acc >= 0 ? "+" : ""}${acc} LP en total</p></div>`;
+      // the MMR from the LP: what Riot gives and takes comes from it (same rule as the computer's MMR tab)
+      if (solo) { const last = lp.slice(0, 20), W1 = last.filter(x => x.d > 0), L1 = last.filter(x => x.d < 0);
+        if (W1.length && L1.length) { const aw = W1.reduce((a, x) => a + x.d, 0) / W1.length, al = -L1.reduce((a, x) => a + x.d, 0) / L1.length, off = Math.max(-300, Math.min(300, (aw - al) * 12)), est = rankAbs(solo) + off;
+          h += `<div class="card"><p class="muted">MMR estimat</p><div class="big2">~${absTxt(est)}</div><p>${off >= 0 ? "Uns " + Math.round(off) + " per sobre del teu rang: guanyes més LP dels que perds." : "Uns " + Math.round(-off) + " per sota del teu rang: guanyes menys LP dels que perds."}</p><p class="muted">Guanyes +${aw.toFixed(1)} i perds −${al.toFixed(1)} de mitjana.</p></div>`; } }
+    }
+    if ((d.games || []).length) h += `<p class="muted">Últimes partides</p>` + d.games.slice(0, 5).map(gameRow).join("");
+    return h || `<div class="card"><p class="muted">Encara no hi ha dades.</p></div>`;
+  });
+}
+
+// ---------- Games and reports ----------
+function gameRow(g){
+  const win = g.result === "Victòria", lose = g.result === "Derrota", lp = g.lp?.delta, k = g.kda || [0, 0, 0];
+  return `<div class="li ${win ? "win" : lose ? "lose" : ""}" onclick="openReport('${esc(g.date)}')">${imgId(g.id)}<div class="x"><b><span class="rs">${esc(g.result || "—")}</span>${typeof lp === "number" ? ` <small>${lp >= 0 ? "+" : ""}${lp} LP</small>` : ""}</b><small>${esc(g.champion)}${g.opponent ? " contra " + esc(g.opponent) : ""} · ${esc(String(g.date).slice(5, 16))}</small></div>
+    <div class="r"><b>${k.join("/")}</b><small>${g.csm != null ? (+g.csm).toFixed(1) + " CS/min" : ""}</small></div></div>`;
+}
+// ---------- Games: the history as on the PC (rank, LP chart, a card per game, its scoreboard when opened) ----------
+const SPELL_DD = {Flash: "SummonerFlash", Ignite: "SummonerDot", Heal: "SummonerHeal", Teleport: "SummonerTeleport", Exhaust: "SummonerExhaust",
+  Barrier: "SummonerBarrier", Ghost: "SummonerHaste", Cleanse: "SummonerBoost", Smite: "SummonerSmite"};
+let ddv = localStorage.getItem("ddv") || "";
+const ddImg = (kind, file) => `https://ddragon.leagueoflegends.com/cdn/${ddv || ver}/img/${kind}/${file}.png`;
+const champPic = id => { idx(); const k = keyOfId[String(id || "").toLowerCase()]; return k ? pic(k) : ddImg("champion", id); };
+const emblemUrl = t => `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/emblem-${String(t || "").toLowerCase()}.png`;
+const emblem = (t, cls) => t ? `<span class="${cls || "embx"}"><img src="${emblemUrl(t)}" alt="" onerror="this.parentNode.remove()"></span>` : "";
+const fmt1 = x => (Math.round(x * 10) / 10).toFixed(1).replace(".", ",");
+const kGold = v => v >= 1000 ? (v / 1000).toFixed(1).replace(".", ",") + "k" : String(v);
+// runes: Riot's own icons (Data Dragon), read once
+let RUNES = null;
+async function loadRunes(){
+  if (RUNES || !ddv) return;
+  try { const list = await getJSON(`https://ddragon.leagueoflegends.com/cdn/${ddv}/data/es_ES/runesReforged.json`); RUNES = {};
+    for (const st of list) { RUNES[st.id] = st.icon; for (const sl of st.slots || []) for (const r of sl.runes || []) RUNES[r.id] = r.icon; }
+    fillRunes(); } catch (e) {}
+}
+function fillRunes(){ if (!RUNES) return; document.querySelectorAll("img.rn[data-rune]").forEach(i => { const ic = RUNES[i.dataset.rune]; if (ic) { i.src = "https://ddragon.leagueoflegends.com/cdn/img/" + ic; i.removeAttribute("data-rune"); } }); }
+const runeImg = id => id ? `<img class="rn" data-rune="${id}" alt="">` : "";
+const spellImg = x => SPELL_DD[x] ? `<img src="${ddImg("spell", SPELL_DD[x])}" alt="">` : `<img alt="">`;
+const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `fa ${m} min` : m < 1440 ? `fa ${Math.round(m / 60)} h` : `fa ${Math.round(m / 1440)} d`; };
+const DIV_TXT = {I: 1, II: 2, III: 3, IV: 4};
+const TIER_IDX = t => TIERS.indexOf(t);
+const absOf = q => { const t = TIER_IDX(q.tier); return t < 0 ? null : t >= 7 ? 2800 + q.lp : t * 400 + (4 - (DIV_TXT[q.rank] || 4)) * 100 + q.lp; };
+const absName = a => { if (a >= 2800) return {tier: "MASTER", rank: "", lp: a - 2800}; const t = Math.floor(a / 400); return {tier: TIERS[t], rank: ["IV", "III", "II", "I"][Math.floor((a % 400) / 100)], lp: a % 100}; };
+const tierTxt = n => `${TIER_CA[n.tier] || n.tier}${TIER_IDX(n.tier) >= 7 ? "" : " " + (DIV_TXT[n.rank] || "")}`;
+
+let mhList = [], mhLP = {}, mhRep = {}, mhNext = 0, mhTop = "", mhOpen = {};
+function mhCard(m){
+  const b = m.board, me = b?.players?.find(p => p.me); if (!me) return "";
+  const team = (b.teams || []).find(t => t.id === me.team) || {}, win = team.win, rmk = me.remake;
+  const mins = Math.max(1, m.duration / 60), kda = (me.k + me.a) / Math.max(1, me.d), lp = mhLP[m.id];
+  const maxDmg = Math.max(...b.players.map(p => p.dmg || 0));
+  const bd = [];
+  if (me.badge === "MVP") bd.push(`<span class="top">MVP!</span>`); else if (me.badge === "ACE") bd.push(`<span class="vio">ACE</span>`); else if (me.place) bd.push(`<span class="pl">${["1r", "2n", "3r", "4t"][me.place - 1] || me.place + "è"}</span>`);
+  if (me.fb) bd.push(`<span>First Blood</span>`);
+  if (me.multi >= 3) bd.push(`<span>${{3: "Triple kill", 4: "Quadra kill"}[me.multi] || "Pentakill"}</span>`); else if (me.multi === 2) bd.push(`<span>Double kill</span>`);
+  if (me.dmg === maxDmg && !rmk) bd.push(`<span>Més dany</span>`);
+  if (me.cs / mins >= 8 && !rmk) bd.push(`<span>Bon farm</span>`);
+  if (me.d === 0 && !rmk) bd.push(`<span>Sense morir</span>`);
+  const it = (id, cls = "") => `<span class="${cls}">${id ? `<img src="${ddImg("item", id)}" alt="" onerror="this.remove()">` : ""}</span>`;
+  const its = me.items || [], items = [0, 1, 2, 6].map(i => it(its[i], i === 6 ? "trk" : "")).join("") + [3, 4, 5].map(i => it(its[i])).join("");
+  const side = id => b.players.filter(p => p.team === id).map(p => `<div class="${p.me ? "me" : ""}"><img src="${champPic(p.champ)}" alt="">${esc(p.name || "")}</div>`);
+  const L = side(100), R = side(200), ppl = L.map((x, i) => x + (R[i] || "<div></div>")).join("");
+  const kc = kda >= 5 ? "hi" : kda >= 3 ? "ok" : "";
+  const dur = `${Math.floor(m.duration / 60)}:${String(m.duration % 60).padStart(2, "0")}`;
+  return `<div class="mh ${rmk ? "" : win ? "win" : "lose"}${me.badge === "MVP" ? " mvp" : ""}" onclick="mhToggle('${esc(m.id)}')">
+    <div class="chp"><img src="${champPic(me.champ)}" alt=""><span>${me.level}</span></div>
+    <div class="mid">
+      <div class="hd"><b>${rmk ? "Remake" : win ? "Victòria" : "Derrota"}</b>${typeof lp === "number" ? `<span class="lp ${lp >= 0 ? "up" : "dn"}">${lp >= 0 ? "+" : ""}${lp} LP</span>` : ""}<span>· ${esc(m.queue_txt || "")} · ${dur}${m.end ? " · " + ago(m.end) : ""}</span></div>
+      <div class="row">
+        <div class="st"><b class="kda ${kc}">${me.d ? fmt1(kda) : "Perfect"} KDA</b><small>${me.k} / ${me.d} / ${me.a}</small></div>
+        <div class="st"><b>${fmt1(me.cs / mins)} CS/min</b><small>${me.cs} CS</small></div>
+        <div class="st"><b>${Math.round(me.gold / mins)} or/min</b><small>${kGold(me.gold)} d'or</small></div>
+      </div>
+      <div class="row"><div class="sr">${(me.spells || []).map(spellImg).join("")}${runeImg(me.keystone)}${runeImg(me.sub)}</div><div class="itm">${items}</div></div>
+      ${bd.length ? `<div class="bdg">${bd.join("")}</div>` : ""}
+    </div>
+    <div class="ppl">${ppl}</div></div>` + (mhOpen[m.id] ? `<div class="sbx" id="sb-${esc(m.id)}">${mhOpen[m.id] === "loading" ? `<p class="muted">Carregant la taula…</p>` : boardHTML(mhOpen[m.id])}</div>` : "");
+}
+// the scoreboard, as on the PC but in two lines per player (a phone is narrow)
+function boardHTML(b){
+  if (!b?.players) return `<p class="warn">No s'ha pogut llegir la taula.</p>`;
+  const maxDmg = Math.max(1, ...b.players.map(p => p.dmg || 0)), place = n => ["1r", "2n", "3r", "4t"][n - 1] || `${n}è`;
+  const myTeam = (b.players.find(p => p.me) || {}).team;
+  const teams = b.teams.slice().sort((a, c) => (c.id === myTeam) - (a.id === myTeam));
+  return `<h3>Taula de la partida</h3>` + teams.map(t => {
+    const side = t.id === 100 ? "blue" : "red";
+    const head = `<div class="sbh"><b class="${side}">${t.id === 100 ? "Equip blau" : "Equip vermell"}</b> · <b class="${t.win ? "ok" : "lossc"}">${t.win ? "Victòria" : "Derrota"}</b> · ${t.k} / ${t.d} / ${t.a}
+      <small>🗼${t.towers ?? 0} · 🐉${t.dragons ?? 0} · 🟣${t.barons ?? 0} · ${kGold(t.gold || 0)} d'or · ${(t.dmg || 0).toLocaleString("ca-ES")} de dany</small>
+      ${t.bans?.length ? `<div class="bans">${t.bans.map(id => `<img src="${champPic(id)}" alt="">`).join("")}</div>` : ""}</div>`;
+    const rows = b.players.filter(p => p.team === t.id).map(p => {
+      const kda = (p.k + p.a) / Math.max(1, p.d), its = p.items || [];
+      return `<div class="sbr ${side}${p.me ? " me" : ""}">
+        <div class="c1"><div class="chp2"><img src="${champPic(p.champ)}" alt=""><span>${p.level}</span></div>
+          <div class="sp">${(p.spells || []).map(spellImg).join("")}${runeImg(p.keystone)}${runeImg(p.sub)}</div>
+          <div class="nm"><b>${esc(p.name || "")}</b><span class="bb ${p.badge ? p.badge.toLowerCase() : ""}">${p.badge || place(p.place)}</span>${p.tier ? `<span class="tr">${emblem(p.tier, "embs")}${TIER_IDX(p.tier) >= 7 ? "" : (DIV_TXT[p.rank] || "")}</span>` : ""}</div>
+          <div class="kd"><b>${p.k} / ${p.d} / ${p.a}</b><small class="${kda >= 4 ? "hi" : ""}">${kda.toFixed(2).replace(".", ",")} KDA</small></div></div>
+        <div class="c2"><div class="its">${its.slice(0, 6).map(id => `<span>${id ? `<img src="${ddImg("item", id)}" alt="" onerror="this.remove()">` : ""}</span>`).join("")}<span class="tk">${its[6] ? `<img src="${ddImg("item", its[6])}" alt="">` : ""}</span></div>
+          <small>${p.cs} CS · ${Math.round((p.kp || 0) * 100)}% KP</small>
+          <div class="dm"><b>${(p.dmg || 0).toLocaleString("ca-ES")}</b><i><em style="width:${(100 * (p.dmg || 0) / maxDmg).toFixed(1)}%"></em></i></div></div></div>`;
+    }).join("");
+    return head + rows;
+  }).join("") + `<p class="muted" style="font-size:.72rem">Dades oficials de Riot. El rang és el de Solo/Duo de cada jugador. La classificació (MVP, ACE, 1r…10è) és la puntuació de l'app, com al PC.</p>`;
+}
+async function mhToggle(id){
+  if (mhOpen[id]) { delete mhOpen[id]; mhPaint(); return; }
+  mhOpen[id] = "loading"; mhPaint();
+  try { const h = await ask("board", id); mhOpen[id] = h?.board || {error: 1}; const m = mhList.find(x => x.id === id); if (m && h?.board) m.board = h.board; }
+  catch (e) { mhOpen[id] = {}; }
+  mhPaint();
+}
+// the rank, as at the top of the PC's history
+function rankCard(rank){
+  const q = (rank?.queues || []).find(x => x.queue === "RANKED_SOLO_5x5"); if (!q) return "";
+  const a = absOf(q), next = a != null && a < 2800 ? Math.floor(a / 100) * 100 + 100 : null, nn = next != null ? absName(next) : null;
+  return `<div class="card rk">${emblem(q.tier, "embl")}<div class="rkt"><b>${tierTxt(q)}</b><small>${q.lp} LP · Solo/Duo</small></div><div class="rkw"><b>${q.wins}V ${q.losses}D</b><small>Win rate ${q.wr}%</small></div>
+    ${nn ? `<div class="rkn">${emblem(nn.tier, "embs")}<b>${tierTxt(nn)}</b> et falten ${next - a} LP</div>` : ""}</div>`;
+}
+// the LP of the last Solo/Duo games, as on the PC (the ridge: rising for wins, falling for losses, the line of the
+// next division and the column of what's left), without the champions on it
+function lpChart(d){
+  const q = (d.rank?.queues || []).find(x => x.queue === "RANKED_SOLO_5x5"), a = q ? absOf(q) : null;
+  const ser = (d.series || []).filter(x => typeof x.d === "number" && (!d.rank?.riot_id || !x.acct || x.acct === d.rank.riot_id));
+  if (a == null || a >= 2800 || ser.length < 2) return "";
+  const games = ser.slice().reverse(), pts = []; let cur = a;
+  for (const g of ser) { pts.unshift({v: cur, g}); cur -= g.d; }
+  pts.unshift({v: cur, g: null});
+  const next = Math.floor(a / 100) * 100 + 100, W = 360, H = 190, L = 6, R = 70, T = 22, B = 22;
+  const vs = pts.map(p => p.v).concat(next), lo = Math.min(...vs) - 10, hi = Math.max(...vs) + 6;
+  const X = i => L + (W - L - R) * i / (pts.length - 1), Y = v => T + (H - T - B) * (hi - v) / Math.max(1, hi - lo), base = H - B;
+  let g = `<defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd8ff"/><stop offset="1" stop-color="#2f8fc9"/></linearGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#e0a93c"/></linearGradient>
+    <linearGradient id="gp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9fd0" stop-opacity="0"/><stop offset=".5" stop-color="#ffb3dc" stop-opacity=".85"/><stop offset="1" stop-color="#ff9fd0" stop-opacity="0"/></linearGradient></defs>`;
+  for (let i = 1; i < pts.length; i++) {
+    const up = pts[i].v >= pts[i - 1].v, x0 = X(i - 1), x1 = X(i);
+    g += `<polygon points="${x0},${base} ${x0},${Y(pts[i - 1].v)} ${x1},${Y(pts[i].v)} ${x1},${base}" fill="url(#${up ? "gw" : "gl"})"/>`;
+  }
+  // the pink glow where the result changes (a peak or a valley), as on the PC
+  for (let i = 1; i < pts.length - 1; i++) if ((pts[i].v - pts[i - 1].v) * (pts[i + 1].v - pts[i].v) < 0)
+    g += `<rect x="${X(i) - 6}" y="${Y(pts[i].v)}" width="12" height="${base - Y(pts[i].v)}" fill="url(#gp)"/>`;
+  g += `<polyline fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" points="${pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ")}"/>`;
+  g += `<line x1="${L}" x2="${W - R + 4}" y1="${Y(next)}" y2="${Y(next)}" stroke="#3fd07a" stroke-width="2"/>`;
+  pts.forEach((p, i) => { if (!p.g) return; const up = p.g.d > 0;
+    g += `<text x="${X(i)}" y="${Y(p.v) - 6}" text-anchor="middle" font-size="9" font-weight="700" fill="${up ? "#bfeaff" : "#ffe2a8"}">${up ? "+" : ""}${p.g.d}</text>`; });
+  g += `<text x="${X(pts.length - 1)}" y="${Y(a) - 16}" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">ARA</text>`;
+  // the days under it
+  let lastDay = "";
+  pts.forEach((p, i) => { if (!p.g) return; const day = String(p.g.date).slice(0, 10); if (day === lastDay) return; lastDay = day;
+    const dt = new Date(day + "T12:00"); g += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#8fa39c">${["dg", "dl", "dt", "dc", "dj", "dv", "ds"][dt.getDay()]} ${dt.getDate()}/${dt.getMonth() + 1}</text>`; });
+  // the column: what's left to the next division
+  const cx = W - R + 18, cw = 26, ch = H - T - B - 10, fill = ch * (a % 100) / 100;
+  g += `<rect x="${cx}" y="${T}" width="${cw}" height="${ch}" rx="13" fill="#1f3a3a" stroke="#5fe0d0" stroke-opacity=".5"/>
+    <rect x="${cx}" y="${T + ch - fill}" width="${cw}" height="${fill}" rx="13" fill="#4fd1d9"/>
+    <text x="${cx + cw + 5}" y="${T + 14}" font-size="10" font-weight="800" fill="#ffd27a">+${next - a}</text>
+    <text x="${cx + cw + 5}" y="${T + 26}" font-size="8" fill="#ffd27a">LP</text>`;
+  const total = a - pts[0].v, w = ser.filter(x => x.d > 0).length;
+  return `<div class="card lpc"><div class="lph"><b>Et falten ${next - a} LP per a ${tierTxt(absName(next))}</b><small>${ser.length} partides · ${w}V ${ser.length - w}D · <b class="${total >= 0 ? "ok" : "lossc"}">${total >= 0 ? "+" : ""}${total} LP</b></small></div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg></div>`;
+}
+function mhPaint(){
+  const el = $("#tPartides"); if (!el) return;
+  el.innerHTML = mhTop + (mhList.map(mhCard).join("") || `<div class="card"><p class="muted">Encara no hi ha partides.</p></div>`) + (mhMoreOk ? `<button style="width:100%" onclick="mhMore(this)">Més partides</button>` : "");
+  fillRunes();
+}
+let mhMoreOk = false;
+function mhTake(d, add){
+  if (d.error) return false;
+  if (d.ver && d.ver !== ddv) { ddv = d.ver; localStorage.setItem("ddv", ddv); }
+  loadRunes();
+  Object.assign(mhLP, d.lp || {}); Object.assign(mhRep, d.rep || {});
+  if (!add) { mhList = []; if (d.rank || d.series) mhTop = rankCard(d.rank) + lpChart(d); }
+  const seen = new Set(mhList.map(m => m.id));
+  for (const m of d.m?.matches || []) if (!seen.has(m.id)) mhList.push(m);
+  mhMoreOk = (d.m?.matches || []).length >= 10;
+  return true;
+}
+function drawPartides(){
+  mhNext = 10;
+  showData($("#tPartides"), "matches", "0", d => {
+    if (d.error) return `<div class="card"><p class="warn">${d.error === "no_key" ? "A l'ordinador falta la clau de Riot." : esc(d.error)}</p></div>`;
+    mhTake(d, false); setTimeout(fillRunes, 0);
+    return mhTop + (mhList.map(mhCard).join("") || `<div class="card"><p class="muted">Encara no hi ha partides.</p></div>`) + (mhMoreOk ? `<button style="width:100%" onclick="mhMore(this)">Més partides</button>` : "");
+  });
+}
+async function mhMore(btn){
+  btn.disabled = true; btn.textContent = "Carregant…";
+  try { const d = await ask("matches", String(mhNext)); mhNext += 10; mhTake(d, true); mhPaint(); }
+  catch (e) { btn.disabled = false; btn.textContent = "Més partides"; }
+}
+async function openReport(date){
+  const el = openPage("Informe", `<p class="muted">Carregant l'informe…</p>`);
+  const render = r => {
+    if (!r || r.error) return `<p class="warn">${esc(r?.error || "No s'ha pogut llegir.")}</p>`;
+    const k = r.kda || [0, 0, 0], win = r.result === "Victòria";
+    let h = `<div class="card"><div class="li ${win ? "win" : r.result === "Derrota" ? "lose" : ""}" style="margin:0">${imgId(champIdOf(r.champion))}<div class="x"><b class="rs">${esc(r.result || "")}</b><small>${esc(r.champion)} contra ${esc(r.opponent || "?")} · ${mm(r.duration)} · ${esc(r.date)}</small></div>${imgId(champIdOf(r.opponent))}</div>
+      <div class="kv"><div><span>KDA</span><b>${k.join("/")}</b></div><div><span>CS/min</span><b>${r.cs_rate?.total ?? "—"}</b></div><div><span>Morts abans del 15</span><b>${r.deaths15 ?? "—"}</b></div></div></div>`;
+    h += `<div class="card"><h2>Les teves notes</h2><textarea id="rNote" rows="3" style="width:100%;box-sizing:border-box">${esc(r.note || "")}</textarea><button class="btn" style="margin-top:8px" onclick="saveNote('${esc(r.date)}')">Desar la nota</button> <small class="muted" id="rNoteOk"></small></div>`;
+    if (r.ai_review) h += `<div class="card"><h2>Lliçons de la IA</h2><p>${esc(r.ai_review)}</p></div>`;
+    if (r.video?.summary) h += `<div class="card"><h2>Coach de vídeo</h2><p>${esc(r.video.summary)}</p></div>`;
+    if ((r.tips || []).length) h += `<div class="card"><h2>Què millorar</h2><ul class="tips">${r.tips.map(t => `<li>${esc(typeof t === "string" ? t : t.text || "")}</li>`).join("")}</ul></div>`;
+    if (r.cs && typeof r.cs === "object") { const ks = Object.keys(r.cs).filter(x => /^\d+$/.test(x)).sort((a, b) => a - b);
+      if (ks.length) h += `<div class="card"><h2>Farm</h2><div class="kv">${ks.slice(0, 6).map(m => `<div><span>Minut ${m}</span><b>${r.cs[m]}</b></div>`).join("")}</div></div>`; }
+    h += `<div class="card"><h2>Morts</h2>${(r.deaths || []).length ? r.deaths.map(d => `<p><b>${mm(d.t)}</b> · ${esc(d.kind || "")}${(d.by || []).length ? " · " + esc(d.by.join(", ")) : ""}</p>`).join("") : `<p class="muted">Cap mort.</p>`}</div>`;
+    if ((r.objectives || []).length) h += `<div class="card"><h2>Objectius</h2><p class="muted">${r.objectives.map(o => `${mm(o.t)} ${esc(o.obj)} ${o.ours ? (o.me ? "✓" : "· sense tu") : "· rival"}`).join(" · ")}</p></div>`;
+    return h;
+  };
+  const c = cached("report", date); if (c) el.innerHTML = render(c);
+  try { const r = await ask("report", date); if (!$("#page").hidden) $("#pBody").innerHTML = render(r); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+function saveNote(date){
+  const text = $("#rNote").value; send({a: "note", date, text});
+  try { const k = "c:report|" + date, c = JSON.parse(localStorage.getItem(k) || "null"); if (c) { c.note = text; localStorage.setItem(k, JSON.stringify(c)); } } catch (e) {}
+  $("#rNoteOk").textContent = "Desada.";
+}
+function champIdOf(name){ idx(); const n = String(name || "").toLowerCase().replace(/[^a-z0-9]/g, ""); for (const [k, c] of Object.entries(champs)) if (c.id.toLowerCase() === n || c.n.toLowerCase().replace(/[^a-z0-9]/g, "") === n) return c.id; return ""; }
+
+// ---------- Guides ----------
+function drawGuies(){
+  idx();
+  const all = Object.values(champs).sort((a, b) => a.n.localeCompare(b.n));
+  const allHtml = `<div class="card"><h2>Tots els campions</h2><input id="gq" placeholder="Busca un campió" style="margin-bottom:10px" oninput="guideFilter(this.value)"><div class="cg" id="gall">${all.map(c => `<button data-n="${esc(c.n.toLowerCase())}" onclick="openGuide('${esc(c.id)}')">${imgId(c.id)}${esc(c.n)}</button>`).join("")}</div></div>`;
+  showData($("#tGuies"), "guides", "", d => `<div class="card"><h2>Els teus campions</h2><div class="cg">${(d.champs || []).map(id => `<button onclick="openGuide('${esc(id)}')">${imgId(id)}${esc(nameId(id))}</button>`).join("") || `<p class="muted">Encara no n'hi ha.</p>`}</div></div>` + allHtml);
+}
+function guideFilter(v){ v = v.toLowerCase(); document.querySelectorAll("#gall button").forEach(b => b.style.display = b.dataset.n.includes(v) ? "" : "none"); }
+// the abilities, in Riot's own clips (the ones on the champion's page), played here
+function abilVids(id){
+  idx(); const k = keyOfId[String(id).toLowerCase()]; if (!k) return "";
+  const n = String(k).padStart(4, "0"), u = (key, ext) => `https://d28xe8vt774jo5.cloudfront.net/champion-abilities/${n}/ability_${n}_${key}1.${ext}`;
+  return `<div class="card"><h2>Habilitats</h2><div class="avs">${["P", "Q", "W", "E", "R"].map(key => `<figure><video controls playsinline preload="metadata" muted><source src="${u(key, "webm")}" type="video/webm"><source src="${u(key, "mp4")}" type="video/mp4"></video><figcaption>${key === "P" ? "Passiva" : key}</figcaption></figure>`).join("")}</div></div>`;
+}
+// videos of the champion on YouTube, played inside the app
+const VID_KIND = [["guide", "Guies"], ["proview", "Partides de pros"], ["plays", "Jugades"]];
+function vidsHTML(v){
+  if (!v) return "";
+  const parts = VID_KIND.filter(([k]) => (v[k] || []).length).map(([k, t]) => `<h3>${t}</h3><div class="yvs">${v[k].slice(0, 6).map(x => `<button class="yv" onclick="playYT('${esc(x.id)}')"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt=""><span>${esc(x.title || "")}</span></button>`).join("")}</div>`);
+  return parts.length ? `<div class="card"><h2>Vídeos</h2>${parts.join("")}</div>` : "";
+}
+function playYT(id){
+  if (window.RM?.playVideo) { RM.playVideo(id); return; }
+  // in a browser (tests): a frame on top
+  const d = document.createElement("div"); d.className = "ytov"; d.innerHTML = `<button onclick="this.parentNode.remove()">✕</button><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1" allow="autoplay; fullscreen" allowfullscreen></iframe>`; document.body.appendChild(d);
+}
+async function openGuide(id){
+  const el = openPage(nameId(id), `<p class="muted">Carregant la guia… Si és la primera vegada d'aquest campió, l'ordinador la fa ara (uns segons).</p>`);
+  const render = g => {
+    let h = "";
+    const ai = g.ai && !g.ai.error ? g.ai : null, b = g.bench;
+    if (ai) {
+      if (ai.role) h += `<div class="card"><p>${esc(ai.role)}</p></div>`;
+      if ((ai.tips || []).length) h += `<div class="card"><h2>Consells</h2><ul class="tips">${ai.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+      if ((ai.combos || []).length) h += `<div class="card"><h2>Combos</h2>${ai.combos.map(c => `<p><b>${esc(c.n || c.name || "")}</b><br><span class="chips">${(c.s || c.steps || []).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</span>${c.how ? `<br><small class="muted">${esc(c.how)}</small>` : ""}</p>`).join("")}</div>`;
+      if (ai.spikes) h += `<div class="card"><h2>Moments forts</h2><p>${esc(ai.spikes)}</p></div>`;
+      if (ai.practice) h += `<div class="card"><h2>Per practicar</h2><p>${esc(ai.practice)}</p></div>`;
+    }
+    if (b) {
+      h += `<div class="card"><h2>Els Challengers (${b.games} partides)</h2><div class="kv"><div><span>Victòries</span><b>${b.wr}%</b></div><div><span>KDA</span><b>${(+b.k).toFixed(1)}/${(+b.d).toFixed(1)}/${(+b.a).toFixed(1)}</b></div><div><span>CS al 10</span><b>${(+b.cs10).toFixed(0)}</b></div></div>
+        ${b.spells ? `<p>Encanteris: <b>${esc(b.spells.replace("+", " + "))}</b></p>` : ""}${b.skills ? `<p>Habilitats: <b>${esc(b.skills)}</b></p>` : ""}
+        ${(b.build || []).length ? `<p>Objectes:</p><div class="chips">${b.build.map(i => `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/item/${i}.png" style="width:38px;height:38px;border-radius:8px" alt="">`).join("")}</div>` : ""}</div>`;
+    }
+    h += abilVids(id) + vidsHTML(g.vids);
+    return h || `<div class="card"><p class="muted">${g.ai?.error ? esc(g.ai.error) : "No hi ha guia d'aquest campió: a l'ordinador falta la clau de Gemini (Ajustos) per fer-la."}</p></div>`;
+  };
+  const c = cached("guide", id); if (c) el.innerHTML = render(c);
+  try { const g = await ask("guide", id); if (!$("#page").hidden) $("#pBody").innerHTML = render(g); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+
+// ---------- More: lore, Best plays, friends, study ----------
+function drawMes(){
+  const up = window.RM?.relayUp ? RM.relayUp() : null, vc = window.RM?.version ? RM.version() : 0;
+  const vtxt = vc ? `${Math.floor(vc / 10000)}.${Math.floor(vc / 100) % 100}.${vc % 100}` : "";
+  $("#tMes").innerHTML = `<p class="muted" style="margin:0 0 10px">${vtxt ? `App ${vtxt}` : ""}${up == null ? "" : `${vtxt ? " · " : ""}Connexió amb el PC: ${up ? "🟢 MQTT (xifrada)" : "🟠 ntfy.sh (MQTT no connecta)"}`}</p>` + `<div class="menu"><button onclick="openLore()">📜 Lore dels campions</button><button onclick="openMap()">🗺 Mapa de Runaterra</button><button onclick="openPlays()">🎬 Best plays</button><button onclick="openMeta()">📊 Meta dels Challengers</button><button onclick="openFriends()">👥 Amics</button><button onclick="openStudy()">🧠 Repàs</button></div>`;
+}
+// ---------- Best plays: yours (recorded by the PC) and the shared ranking ----------
+async function openPlays(){
+  const el = openPage("Best plays", `<p class="muted">Carregant…</p>`);
+  const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const card = (p, mine) => `<div class="card play"><div class="li" style="margin:0">${imgId(p.champ || p.c)}<div class="x"><b>${esc(p.title || p.t || "")}</b>
+      <small>${mine ? `${esc(String(p.date || "").slice(0, 10))} · minut ${fmtT(p.t)}${p.kills ? ` · ${p.kills} kill${p.kills > 1 ? "s" : ""}` : ""}` : `${esc(p.n || "")}${p.w ? " · " + esc(p.w) : ""}`}</small></div><span class="tier">${p.score ?? p.s}</span></div>
+    ${mine && p.why ? `<p class="muted" style="margin:8px 0 0;font-size:.8rem">${esc(p.why)}</p>` : ""}
+    ${mine ? `<div class="pv" id="pv-${esc(p.stamp)}-${p.n}"><button onclick="playVid('${esc(p.stamp)}:${p.n}', this)">▶ Veure la jugada</button></div>` : ""}</div>`;
+  const render = d => {
+    if (d.error) return `<div class="card"><p class="warn">${esc(d.error)}</p></div>`;
+    let h = `<h2 style="margin:4px 0 10px">Les teves</h2>`;
+    h += (d.mine || []).length ? d.mine.slice(0, 30).map(p => card(p, true)).join("") : `<div class="card"><p class="muted">${d.on === false ? "A l'ordinador no està activat enregistrar jugades (pestanya Best plays del PC)." : "Encara no tens cap jugada de 80 o més."}</p></div>`;
+    if (d.pending) h += `<p class="muted">${d.pending} jugada${d.pending > 1 ? "es" : ""} encara esperant la nota de la IA (o per sota de 80).</p>`;
+    const r = d.ranking?.plays || [];
+    if (r.length) h += `<h2 style="margin:18px 0 10px">Rànquing</h2>` + r.slice(0, 20).map(p => card(p, false)).join("");
+    return h;
+  };
+  const c = cached("plays"); if (c) el.innerHTML = render(c);
+  try { const d = await ask("plays"); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+// a play's video: the PC sends it in pieces over MQTT; here they're put together and played
+const vids = {};
+window.onVid = d => {
+  const v = vids[d.id]; if (!v) return;
+  if (d.error) { v.box.innerHTML = `<p class="warn">${esc(d.error)}</p>`; delete vids[d.id]; return; }
+  v.parts[d.i] = d.c; v.got++;
+  v.box.querySelector("small").textContent = `Rebent el vídeo… ${Math.round(100 * v.got / d.n)}%`;
+  if (v.got < d.n) return;
+  const bin = atob(v.parts.join("")), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u8], {type: "video/mp4"}));
+  v.box.innerHTML = `<video src="${url}" controls autoplay playsinline style="width:100%;border-radius:10px;background:#000"></video>`;
+  clearTimeout(v.timer); delete vids[d.id];
+};
+function playVid(key, btn){
+  if (window.RM?.relayUp && !RM.relayUp()) { btn.parentNode.innerHTML = `<p class="warn">Els vídeos només arriben per MQTT, i ara el mòbil no hi està connectat.</p>`; return; }
+  const box = btn.parentNode, id = "v" + Date.now().toString(36);
+  box.innerHTML = `<small class="muted">L'ordinador prepara el vídeo…</small>`;
+  vids[id] = {box, parts: [], got: 0, timer: setTimeout(() => { if (vids[id]) { box.innerHTML = `<p class="warn">El vídeo no ha arribat. Torna-ho a provar.</p>`; delete vids[id]; } }, 120000)};
+  send({a: "get", w: "playvid", q: key, id});
+}
+async function openMeta(pos){
+  pos = pos || localStorage.getItem("metaPos") || "MIDDLE"; localStorage.setItem("metaPos", pos);
+  const P = [["TOP", "Top"], ["JUNGLE", "Jungla"], ["MIDDLE", "Mid"], ["BOTTOM", "ADC"], ["UTILITY", "Suport"]];
+  const el = openPage("Meta dels Challengers", `<p class="muted">Carregant…</p>`);
+  const render = d => {
+    const bar = `<div class="chips" style="margin-bottom:10px">${P.map(([k, n]) => `<button class="chip" style="${k === pos ? "outline:2px solid #c8aa6e" : ""}" onclick="openMeta('${k}')">${n}</button>`).join("")}</div>`;
+    if (!d || !d.key) return bar + `<p class="muted">Cal la clau de Riot a l'ordinador.</p>`;
+    const rows = (d.rows || []).filter(r => r.n >= 3).slice(0, 30);
+    if (!rows.length) return bar + `<p class="muted">${d.busy ? "L'ordinador està llegint partides dels Challengers. Torna-ho a mirar d'aquí a una estona." : "Encara no hi ha partides llegides. Obre la pestanya Meta a l'ordinador."}</p>`;
+    return bar + `<div class="card">${rows.map(r => `<div class="li" style="margin:0 0 6px">${imgId(r.c)}<div class="x"><b>${esc(nameId(r.c) || r.c)}</b><small>${r.n} partides · es tria al ${(100 * r.n / Math.max(1, d.games)).toFixed(1)}% · guanya el ${Math.round(100 * r.w / r.n)}%${r.n < 20 ? " (poques)" : ""}</small></div></div>`).join("")}</div>
+      <p class="muted">${d.games} partides dels últims 14 dies dels Challenger i Grandmaster del teu servidor.</p>`;
+  };
+  const c = cached("meta", pos); if (c) el.innerHTML = render(c);
+  try { const d = await ask("meta", pos); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+const ST_TXT = {game: "🎮 En partida", select: "🧩 Seleccionant", queue: "⏳ En cua", online: "🟢 Connectat", offline: "⚫ Desconnectat"};
+async function openFriends(){
+  const el = openPage("Amics", `<p class="muted">Carregant…</p>`);
+  const render = d => {
+    const live = {}; for (const l of d.live || []) live[l.id.toLowerCase()] = l;
+    return (d.rows || []).map(r => { const g = (r.games || []).filter(x => !x.remake), w = g.filter(x => x.win).length, l = live[String(r.riot_id).toLowerCase()];
+      return `<div class="card"><b>${esc(String(r.riot_id).split("#")[0])}</b>${r.me ? " <small class=muted>(tu)</small>" : ""}${l ? `<br><small>${ST_TXT[l.status] || ""}${l.champ ? " amb " + esc(l.champ) : ""}</small>` : ""}
+        <p>${r.rank ? `<span class="tier">${TIER_CA[r.rank.tier] || r.rank.tier} ${DIV[r.rank.rank] || ""} · ${r.rank.leaguePoints ?? r.rank.lp ?? ""} LP</span> · ` : ""}${g.length ? `${w}V – ${g.length - w}D els últims 7 dies` : "Sense partides aquesta setmana"}</p></div>`; }).join("") || `<p class="muted">Afegeix amics a la pestanya Amics de l'ordinador.</p>`;
+  };
+  const c = cached("friends"); if (c) el.innerHTML = render(c);
+  try { const d = await ask("friends"); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+async function openStudy(){
+  let d = cached("study");
+  try { d = await ask("study"); } catch (e) {}
+  if (d?.url) location.href = d.url; else openPage("Repàs", noPC);
+}
+
+// ---------- Lore (straight from Riot's sites: no computer needed) ----------
+const L_UNI = "https://universe-meeps.leagueoflegends.com/v1/es_es";
+function openLore(){
+  idx();
+  const list = Object.entries(champs).sort((a, b) => a[1].n.localeCompare(b[1].n));
+  const el = openPage("Lore", `<input id="lq" placeholder="Busca un campió" style="margin-bottom:10px"><div class="cg" id="lg">${list.map(([k, c]) => `<button data-n="${esc(c.n.toLowerCase())}" onclick="openChampLore('${c.id}')"><img src="${pic(k)}" alt="">${esc(c.n)}</button>`).join("")}</div>`);
+  $("#lq").addEventListener("input", e => { const v = e.target.value.toLowerCase(); document.querySelectorAll("#lg button").forEach(b => b.style.display = b.dataset.n.includes(v) ? "" : "none"); });
+}
+const loreSlug = id => id === "MonkeyKing" ? "wukong" : id.toLowerCase();
+async function openChampLore(id){
+  const el = openPage(nameId(id), `<p class="muted">Carregant la història…</p>`);
+  let u = null, dd = null;
+  try { u = await getJSON(`${L_UNI}/champions/${loreSlug(id)}/index.json`); } catch (e) {}
+  try { const vv = ver || (await getJSON("https://ddragon.leagueoflegends.com/api/versions.json"))[0]; dd = Object.values((await getJSON(`https://ddragon.leagueoflegends.com/cdn/${vv}/data/es_ES/champion/${id}.json`)).data)[0]; } catch (e) {}
+  if ($("#page").hidden) return;
+  const strip = html => String(html || "").replace(/<\/p>/g, "\n").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").split("\n").map(x => x.trim()).filter(Boolean);
+  const c = u?.champion, bio = strip(c?.biography?.full || c?.biography?.short || dd?.lore || "");
+  const skins = (dd?.skins || []).filter(s => s.num !== undefined);
+  const name = c?.name || dd?.name || nameId(id), title = c?.title || dd?.title || "";
+  // the relations: every champion the official story names, with its sentences
+  const sents = bio.flatMap(p => p.split(/(?<=[.!?…])\s+/)), rel = (u?.["related-champions"] || []).map(r => r.name);
+  const found = [];
+  for (const [k, ch] of Object.entries(champs)) {
+    if (ch.id === id) continue;
+    const re = new RegExp("(?<![A-Za-zÀ-ÿ'])" + ch.n.replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "(?![A-Za-zÀ-ÿ'])");
+    const hits = sents.filter(s => { const m = s.match(re); return m && !(ch.n.length <= 2 && m.index === 0); });
+    if (hits.length || rel.includes(ch.n)) found.push({k, ch, hits});
+  }
+  let h = `<div style="height:220px;margin:0 -14px 12px;background:url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg') center 20%/cover;display:flex;align-items:flex-end" id="lban"><div style="padding:14px;background:linear-gradient(0deg,var(--bg),transparent);width:100%"><div class="big2">${esc(name)}</div><i class="muted">${esc(title)}</i></div></div>`;
+  if (c?.biography?.quote) h += `<div class="card"><i>«${esc(strip(c.biography.quote).join(" "))}»</i></div>`;
+  if (skins.length > 1) h += `<div class="card"><h2>Skins</h2><div style="display:flex;gap:8px;overflow-x:auto">${skins.map(s => `<img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${id}_${s.num}.jpg" style="height:170px;border-radius:10px" alt="" onclick="$('#lban').style.backgroundImage='url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_${s.num}.jpg)'" onerror="this.remove()">`).join("")}</div></div>`;
+  if (found.length) h += `<div class="card"><h2>Relacions</h2>${found.slice(0, 12).map(f => `<p><b onclick="openChampLore('${f.ch.id}')"><img src="${pic(f.k)}" style="width:26px;height:26px;border-radius:50%;vertical-align:middle"> ${esc(f.ch.n)}</b>${f.hits.length ? "<br>" + f.hits.slice(0, 2).map(s => `<small>«${esc(s)}»</small>`).join("<br>") : ""}</p>`).join("")}</div>`;
+  h += `<div class="card"><h2>Història</h2>${bio.map(p => `<p>${esc(p)}</p>`).join("") || `<p class="muted">No s'ha pogut llegir.</p>`}</div>`;
+  $("#pBody").innerHTML = h;
+}
+function openMap(){
+  const R = window.LORE_REGIONS_APP;
+  openPage("Mapa de Runaterra", `<div style="overflow-x:auto;margin:0 -14px"><svg viewBox="0 0 1875 916" style="width:900px;height:auto;display:block"><image href="runeterra.jpg" width="1875" height="916"/>${Object.entries(R).filter(([, r]) => r.p).map(([k, r]) => `<circle cx="${r.p[0]}" cy="${r.p[1]}" r="60" fill="transparent" stroke="${r.c}" stroke-width="6" onclick="openRegion('${k}')"/>`).join("")}</svg></div><p class="muted">Llisca el mapa i toca una regió, o tria-la aquí:</p><div class="chips">${Object.entries(R).map(([k, r]) => `<span class="chip" style="border:1px solid ${r.c}" onclick="openRegion('${k}')">${esc(r.n)}</span>`).join("")}<span class="chip" onclick="openRegion('bandle-city')">Ciutat de Bandle</span><span class="chip" onclick="openRegion('runeterra')">Sense regió</span></div><div id="reg" style="margin-top:12px"></div>`);
+}
+// when Riot's site doesn't answer: the region of each champion in the official lore (as on the computer)
+const LORE_FAC_FB = {freljord: "Anivia Ashe Aurora Braum Gnar Gragas Lissandra Nunu Olaf Ornn Sejuani Trundle Tryndamere Udyr Volibear", demacia: "Fiora Galio Garen JarvanIV Kayle Lucian Lux Morgana Poppy Quinn Shyvana Sona Sylas Vayne XinZhao", noxus: "Ambessa Briar Cassiopeia Darius Draven Katarina Kled LeBlanc Mel Mordekaiser Rell Riven Samira Sion Swain Talon Vladimir", ionia: "Ahri Akali Hwei Irelia Ivern Jhin Karma Kayn Kennen LeeSin Lillia MasterYi Rakan Sett Shen Syndra Varus Wukong Xayah Yasuo Yone Yunara Zed", piltover: "Caitlyn Camille Ezreal Heimerdinger Jayce Orianna Seraphine Vi", zaun: "Blitzcrank DrMundo Ekko Janna Jinx Renata Singed Twitch Urgot Viktor Warwick Zac Zeri Ziggs", bilgewater: "Fizz Gangplank Graves Illaoi MissFortune Nautilus Nilah Pyke TahmKench TwistedFate", "shadow-isles": "Elise Gwen Hecarim Kalista Karthus Maokai Thresh Viego Yorick", targon: "Aphelios AurelionSol Diana Leona Pantheon Soraka Taric Zoe", shurima: "Akshan Amumu Azir KSante Naafiri Nasus Rammus Renekton Sivir Taliyah Xerath", ixtal: "Malphite Milio Neeko Nidalee Qiyana Rengar Skarner Zyra", void: "BelVeth ChoGath KaiSa Kassadin KhaZix KogMaw Malzahar RekSai VelKoz", "bandle-city": "Corki Lulu Rumble Teemo Tristana Veigar Vex Yuumi"};
+let uniIndex = null;
+async function openRegion(k){
+  const r = window.LORE_REGIONS_APP[k] || {n: k === "bandle-city" ? "Ciutat de Bandle" : "Sense regió", c: "#b5c0c3"}, el = $("#reg");
+  el.innerHTML = `<p class="muted">Carregant…</p>`;
+  if (!uniIndex) { uniIndex = {}; try { const walk = v => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") { if (v.slug && v["associated-faction-slug"]) uniIndex[v.slug] = v["associated-faction-slug"]; Object.values(v).forEach(walk); } }; walk(await getJSON(`${L_UNI.replace("es_es", "en_us")}/search/index.json`)); } catch (e) {} }
+  const alias = {"mount-targon": "targon", "the-void": "void", unaffiliated: "runeterra", bandle: "bandle-city"};
+  const fbOf = id => { for (const [r, l] of Object.entries(LORE_FAC_FB)) if (l.split(" ").some(x => x.toLowerCase() === id.toLowerCase())) return r; return "runeterra"; };
+  const list = Object.entries(champs).filter(([, c]) => { const f = uniIndex[loreSlug(c.id)]; return (f ? alias[f] || f : fbOf(c.id)) === k; }).sort((a, b) => a[1].n.localeCompare(b[1].n));
+  el.innerHTML = `<h2 style="color:${r.c}">${esc(r.n)} (${list.length})</h2><div class="cg">${list.map(([kk, c]) => `<button onclick="openChampLore('${c.id}')"><img src="${pic(kk)}" alt="">${esc(c.n)}</button>`).join("") || `<p class="muted">No s'ha pogut llegir la llista de Riot.</p>`}</div>`;
+}
+window.LORE_REGIONS_APP = {freljord: {n: "Freljord", c: "#8fc6e8", p: [532, 137]}, demacia: {n: "Demacia", c: "#d8c58a", p: [472, 321]}, noxus: {n: "Noxus", c: "#e0574a", p: [828, 233]},
+  ionia: {n: "Jònia", c: "#e48ab8", p: [1279, 182]}, piltover: {n: "Piltover", c: "#e0aa45", p: [990, 437]}, zaun: {n: "Zaun", c: "#6cc47a", p: [990, 497]},
+  bilgewater: {n: "Bilgewater", c: "#4fb0c6", p: [1301, 529]}, "shadow-isles": {n: "Illes de l'Ombra", c: "#45d1b5", p: [1408, 703]}, targon: {n: "Targon", c: "#9d90ee", p: [629, 694]},
+  shurima: {n: "Shurima", c: "#e9bd62", p: [884, 675]}, ixtal: {n: "Ixtal", c: "#5cc78a", p: [1068, 655]}, void: {n: "El Buit", c: "#b06ad4", p: [1080, 835]}};
+
+showTab(tab);
+</script></body></html>
