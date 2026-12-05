@@ -18,6 +18,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -129,7 +130,9 @@ func queuePhoneLoop() {
 		} else {
 			qpTurn = 0
 		}
-		qpPublishState(c.Topic, phase, false)
+		if time.Since(time.Unix(qpPhoneAt.Load(), 0)) < 15*time.Minute {
+			qpPublishState(c.Topic, phase, false)
+		}
 		prev = phase
 		time.Sleep(time.Second)
 	}
@@ -206,7 +209,24 @@ func qpPublishState(topic, phase string, force bool) {
 	}
 	left := st["left"]
 	delete(st, "left")
-	sigB, _ := json.Marshal(st)
+	// what's worth a message: your own changes, picks locked in, bans, whose turn. Not teammates hovering
+	// champions (they change it all the time)
+	sigSt := map[string]any{}
+	for k, v := range st {
+		sigSt[k] = v
+	}
+	if team, ok := st["team"].([]map[string]any); ok {
+		lean := []map[string]any{}
+		for _, m := range team {
+			if m["hover"] == true && m["me"] != true {
+				lean = append(lean, map[string]any{"pos": m["pos"]})
+			} else {
+				lean = append(lean, m)
+			}
+		}
+		sigSt["team"] = lean
+	}
+	sigB, _ := json.Marshal(sigSt)
 	sig := string(sigB)
 	qpStateMu.Lock()
 	same := sig == qpStateSig
@@ -221,7 +241,7 @@ func qpPublishState(topic, phase string, force bool) {
 	}
 	// at most one message every 1.5 s (teammates hovering champions change the state all the time, and the relay
 	// limits how many messages it takes): what changes meanwhile goes in the next one
-	if !force && time.Since(qpStateAt) < 1500*time.Millisecond {
+	if !force && time.Since(qpStateAt) < 3*time.Second {
 		qpStateMu.Unlock()
 		return
 	}
@@ -239,7 +259,7 @@ func qpPublishState(topic, phase string, force bool) {
 	io.Copy(io.Discard, r.Body)
 	r.Body.Close()
 	if r.StatusCode != 200 {
-		logf("Cua al mòbil: el relé no ha acceptat la selecció (HTTP %d, %d bytes)", r.StatusCode, len(b))
+		relayRefused(r.StatusCode, "la selecció")
 	} else if n := len(asInts(st["keys"])); n != qpLoggedKeys {
 		qpLoggedKeys = n // once per list, not every message
 		logf("Cua al mòbil: selecció enviada a l'app (%d campions a la llista, %d bytes, %d ms)", n, len(b), time.Since(t0).Milliseconds())
@@ -332,7 +352,12 @@ func qpRelayLoop() {
 	}
 }
 
+// qpPhoneAt: when the phone last said something (Unix s). The champion select is only sent while the app is in use:
+// ntfy.sh gives each connection 250 free messages a day, and a champion select sent to nobody used up dozens
+var qpPhoneAt atomic.Int64
+
 func qpHandle(topic, msg string) {
+	qpPhoneAt.Store(time.Now().Unix())
 	vals := url.Values{}
 	switch strings.ToLower(msg) {
 	case "accept", "decline":
@@ -352,13 +377,6 @@ func qpHandle(topic, msg string) {
 	if a == "get" { // the app's other screens: rank, games, reports, guides…
 		w, id, arg := vals.Get("w"), vals.Get("id"), vals.Get("q")
 		logf("App del mòbil: demana %s", w)
-		// "got it" right away: the phone can tell "the PC isn't hearing me" from "the answer got lost"
-		go func() {
-			ack, _ := json.Marshal(map[string]any{"t": "ack", "id": id, "v": version})
-			if err := qpPost(topic+"-s", ack); err != nil {
-				logf("App del mòbil: el relé no accepta la resposta (%v)", err)
-			}
-		}()
 		// apart from the relay loop: a slow answer (Riot, the AI) must not stop the next commands, and a panic in
 		// one screen must not close the app
 		go func() {

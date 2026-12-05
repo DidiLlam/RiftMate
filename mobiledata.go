@@ -16,7 +16,9 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -248,10 +250,12 @@ func qpPost(topic string, msg []byte) error {
 		if r.StatusCode == 200 {
 			return nil
 		}
-		if r.StatusCode == 429 && try == 0 {
-			time.Sleep(6 * time.Second)
+		// the burst limit says to wait a few seconds; the daily one, hours: only the first is worth waiting for
+		if ra, _ := strconv.Atoi(r.Header.Get("Retry-After")); r.StatusCode == 429 && try == 0 && ra > 0 && ra <= 10 {
+			time.Sleep(time.Duration(ra) * time.Second)
 			continue
 		}
+		relayRefused(r.StatusCode, "la resposta")
 		return fmt.Errorf("HTTP %d", r.StatusCode)
 	}
 }
@@ -381,4 +385,18 @@ func friendFinished(topic, id string) {
 	}
 	qpNotify(topic, name, body, 3, "", "friend")
 	logf("App del mòbil: %s ha acabat la partida (avís enviat)", name)
+}
+
+var relayFullLogged atomic.Int64
+
+// relayRefused: says in the log why ntfy.sh didn't take a message; the daily limit, once an hour (not every message)
+func relayRefused(code int, what string) {
+	if code != 429 {
+		logf("Relé: no ha acceptat %s (HTTP %d)", what, code)
+		return
+	}
+	if time.Now().Unix()-relayFullLogged.Load() > 3600 {
+		relayFullLogged.Store(time.Now().Unix())
+		logf("Relé: ntfy.sh no accepta més missatges d'aquest ordinador ara mateix (HTTP 429). El servei gratuït en deixa 250 al dia per connexió: fins que es renovi, el mòbil no rebrà res del PC")
+	}
 }

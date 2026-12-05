@@ -44,14 +44,14 @@ function ask(w, q = ""){
     if (!topic) { noPC = NO_PAIR; return rej(new Error("unpaired")); }
     const id = Date.now().toString(36) + (++reqN);
     pending[id] = {res: v => { try { localStorage.setItem("c:" + w + "|" + q, JSON.stringify(v)); } catch (e) {} res(v); }, rej,
-      timer: setTimeout(() => { const p = pending[id]; delete pending[id]; noPC = p?.acked ? NO_LOST : NO_ACK; rej(new Error("timeout")); }, 45000)};
+      timer: setTimeout(() => { const p = pending[id]; delete pending[id]; noPC = NO_ACK; rej(new Error("timeout")); }, 45000)};
     send({a: "get", w, q, id});
   });
 }
 const cached = (w, q = "") => { try { return JSON.parse(localStorage.getItem("c:" + w + "|" + q) || "null"); } catch (e) { return null; } };
 // why it didn't work, as precisely as the app can tell
-const NO_ACK = `<p class="warn">L'ordinador no ha rebut la petició. Comprova que RiftMate està obert i actualitzat (3.2.6 o més nou) i que l'opció "Acceptar i triar des del mòbil" està activa.</p>`;
-const NO_LOST = `<p class="warn">L'ordinador ha rebut la petició, però la resposta no ha arribat. Torna-ho a provar; si continua, envia el registre del PC.</p>`;
+const NO_ACK = `<p class="warn">L'ordinador no ha respost. O RiftMate no està obert al PC, o el relé gratuït (ntfy.sh) ja no accepta més missatges del PC avui (en deixa 250 al dia): llavors torna a funcionar quan es renova el límit.</p>`;
+const NO_LOST_UNUSED = `<p class="warn">L'ordinador ha rebut la petició, però la resposta no ha arribat. Torna-ho a provar; si continua, envia el registre del PC.</p>`;
 const NO_FILE = `<p class="warn">L'ordinador ha respost, però no he pogut baixar la resposta. Actualitza RiftMate al PC (3.2.6 o més nou).</p>`;
 const NO_READ = `<p class="warn">La resposta de l'ordinador ha arribat malmesa. Torna-ho a provar.</p>`;
 const NO_PAIR = `<p class="warn">El mòbil no està vinculat amb l'ordinador: escaneja el codi QR d'Ajustos al PC.</p>`;

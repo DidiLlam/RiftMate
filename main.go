@@ -33,7 +33,7 @@ var runeterraJPG []byte // the official map of Runeterra, for the Lore tab
 const (
 	appName = "RiftMate"
 	oldName = "LoL Temporitzador" // name of the first versions (data is migrated)
-	version = "3.2.6"
+	version = "3.2.7"
 	port    = 8765
 	liveURL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 )
