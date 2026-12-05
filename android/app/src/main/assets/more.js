@@ -203,7 +203,8 @@ async function openGuide(id){
 
 // ---------- More: lore, Best plays, friends, study ----------
 function drawMes(){
-  $("#tMes").innerHTML = `<div class="menu"><button onclick="openLore()">📜 Lore dels campions</button><button onclick="openMap()">🗺 Mapa de Runaterra</button><button onclick="openPlays()">🎬 Best plays</button><button onclick="openMeta()">📊 Meta dels Challengers</button><button onclick="openFriends()">👥 Amics</button><button onclick="openStudy()">🧠 Repàs</button></div>`;
+  const up = window.RM?.relayUp ? RM.relayUp() : null;
+  $("#tMes").innerHTML = (up == null ? "" : `<p class="muted" style="margin:0 0 10px">Connexió amb el PC: ${up ? "🟢 MQTT (xifrada)" : "🟠 ntfy.sh (MQTT no connecta)"}</p>`) + `<div class="menu"><button onclick="openLore()">📜 Lore dels campions</button><button onclick="openMap()">🗺 Mapa de Runaterra</button><button onclick="openPlays()">🎬 Best plays</button><button onclick="openMeta()">📊 Meta dels Challengers</button><button onclick="openFriends()">👥 Amics</button><button onclick="openStudy()">🧠 Repàs</button></div>`;
 }
 async function openPlays(){
   const el = openPage("Best plays", `<p class="muted">Carregant…</p>`);

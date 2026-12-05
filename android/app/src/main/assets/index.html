@@ -86,9 +86,14 @@ const cName = k => champs[k]?.n || ("#" + k);
 const pic = k => champs[k]?.v ? `https://ddragon.leagueoflegends.com/cdn/${champs[k].v}/img/champion/${champs[k].id}.png` : `champs/${k}.webp`;
 const img = (k, cls) => k > 0 && champs[k] ? `<img class="${cls || ""}" src="${pic(k)}" alt="">` : `<i></i>`;
 
-function send(o){ if (o?.a !== "state") RMb.vibrate(); const body = typeof o === "string" ? o : JSON.stringify(o);
-  // MQTT first (encrypted, no daily limit); ntfy.sh when the link is down
-  try { if (window.RM?.relaySend && RM.relaySend(body)) return Promise.resolve(); } catch (e) {}
+let appAt = Date.now();
+async function send(o){ if (o?.a !== "state") RMb.vibrate(); const body = typeof o === "string" ? o : JSON.stringify(o);
+  // MQTT first (encrypted, no daily limit). Just after the app opens the link may still be connecting: wait for it
+  // a few seconds rather than going by ntfy.sh at once
+  if (window.RM?.relaySend) {
+    while (!RM.relayUp() && Date.now() - appAt < 8000) await new Promise(r => setTimeout(r, 250));
+    try { if (RM.relaySend(body)) return; } catch (e) {}
+  }
   return fetch(`${BASE}/${topic}-r`, {method: "POST", body}).catch(() => { msg = "No hi ha connexió."; draw(); }); }
 
 // a message from the computer (over ntfy or MQTT): the champion select, answers, data for the other screens
@@ -119,7 +124,7 @@ function listen(){
   es.onopen = () => { $("#st").textContent = ""; };
 }
 // the app comes back to the front: what's happening now
-window.rmWake = () => { topic = RMb.topic(); if (topic) { if (!es || es.readyState === 2) listen(); send({a: "state"}); } draw(); if (Date.now() - (checkUpdate.at || 0) > 600000) checkUpdate(); };
+window.rmWake = () => { appAt = Date.now(); topic = RMb.topic(); if (topic) { if (!es || es.readyState === 2) listen(); send({a: "state"}); } draw(); if (Date.now() - (checkUpdate.at || 0) > 600000) checkUpdate(); };
 
 function pair(){
   const t = $("#tp").value.trim();

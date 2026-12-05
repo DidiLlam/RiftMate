@@ -309,9 +309,15 @@ func mqttLoop() {
 }
 
 // phoneOut: a message for the app ("state", answers): the way the phone last came (MQTT when it's up), else ntfy
+// Over MQTT whenever it's up (the phone listens there as soon as its link connects, even if this question came by
+// ntfy because the app had just opened); by ntfy too only if the phone last came that way.
 func phoneOut(topic string, plain []byte) error {
-	if phoneVia() == "mqtt" && mqttSend(topic, "s", plain) == nil {
+	viaMQTT := mqttUp.Load() && mqttSend(topic, "s", plain) == nil
+	if viaMQTT && phoneVia() == "mqtt" {
 		return nil
 	}
-	return qpPost(topic+"-s", plain)
+	if err := qpPost(topic+"-s", plain); err != nil && !viaMQTT {
+		return err
+	}
+	return nil
 }

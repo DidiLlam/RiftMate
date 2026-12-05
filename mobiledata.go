@@ -226,11 +226,13 @@ func qpSendData(topic, w, id string, v any) {
 		n = 1
 	}
 	t0 := time.Now()
-	if phoneVia() == "mqtt" { // MQTT takes it in one message
+	if mqttUp.Load() { // MQTT takes it in one message; by ntfy as well only if the phone came that way
 		msg, _ := json.Marshal(map[string]any{"t": "data", "w": w, "id": id, "z": 1, "i": 0, "n": 1, "c": enc})
 		if mqttSend(topic, "s", msg) == nil {
 			logf("App del mòbil: %s enviat per MQTT (%d KB, %d ms)", w, len(body)/1024, time.Since(t0).Milliseconds())
-			return
+			if phoneVia() == "mqtt" {
+				return
+			}
 		}
 	}
 	for i := 0; i < n; i++ {
@@ -246,6 +248,9 @@ func qpSendData(topic, w, id string, v any) {
 
 // qpPost: one message to the relay; waits and retries once if it says "too many" (ntfy's per-visitor limit)
 func qpPost(topic string, msg []byte) error {
+	if time.Now().Unix()-relayFullAt.Load() < 600 { // ntfy said "no more today" a moment ago: don't insist
+		return fmt.Errorf("HTTP 429")
+	}
 	cl := &http.Client{Timeout: 30 * time.Second}
 	for try := 0; ; try++ {
 		r, err := cl.Post(duoBase()+"/"+topic, "text/plain", bytes.NewReader(msg))
@@ -394,7 +399,7 @@ func friendFinished(topic, id string) {
 	logf("App del mòbil: %s ha acabat la partida (avís enviat)", name)
 }
 
-var relayFullLogged atomic.Int64
+var relayFullLogged, relayFullAt atomic.Int64
 
 // relayRefused: says in the log why ntfy.sh didn't take a message; the daily limit, once an hour (not every message)
 func relayRefused(code int, what string) {
@@ -402,6 +407,7 @@ func relayRefused(code int, what string) {
 		logf("Relé: no ha acceptat %s (HTTP %d)", what, code)
 		return
 	}
+	relayFullAt.Store(time.Now().Unix())
 	if time.Now().Unix()-relayFullLogged.Load() > 3600 {
 		relayFullLogged.Store(time.Now().Unix())
 		logf("Relé: ntfy.sh no accepta més missatges d'aquest ordinador ara mateix (HTTP 429). El servei gratuït en deixa 250 al dia per connexió: fins que es renovi, el mòbil no rebrà res del PC")
