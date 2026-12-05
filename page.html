@@ -5911,7 +5911,12 @@ function lpSeries(){
   const endOf = r => new Date(String(r.date).replace(" ", "T")).getTime() + (r.duration || 0) * 1000, used = new Set();
   const D2 = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   let items = (lpSeason.games || []).map(g => { const t = g.e * 1000;
-    const r = real.find(x => !used.has(x) && Math.abs(endOf(x) - t) < 25 * 60e3); if (r) used.add(r);
+    // the app's own report of that game: by Riot's game id when the report has it; else by the time it ended, and
+    // never one whose LP says the opposite result (two games back to back are close in time: the wrong one's LP
+    // went on the other game)
+    const agrees = x => (x.lp.delta > 0) === !!g.w;
+    const r = (g.id && real.find(x => !used.has(x) && x.map?.match_id === g.id))
+      || real.find(x => !used.has(x) && !x.map?.match_id && agrees(x) && Math.abs(endOf(x) - t) < 25 * 60e3); if (r) used.add(r);
     return {date: r ? r.date : D2(t), champion: g.c, opponent: g.o, kda: [g.k, g.d, g.a], result: g.w ? "Victòria" : "Derrota",
       lp: {queue: "RANKED_SOLO_5x5", delta: r ? r.lp.delta : g.w ? gain : -lose}, est: !r, n: 1, w: g.w ? 1 : 0, t, map: r?.map}; });
   // games with their LP already noted but not yet in Riot's list (it takes a few minutes after the end)

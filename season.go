@@ -375,6 +375,7 @@ func seasonGamesHandler(send func(http.ResponseWriter, int, string, []byte)) htt
 			}
 		}
 		type g struct {
+			ID    string `json:"id"`
 			End   int64  `json:"e"`
 			Champ string `json:"c"`
 			Win   bool   `json:"w"`
@@ -384,11 +385,11 @@ func seasonGamesHandler(send func(http.ResponseWriter, int, string, []byte)) htt
 			Opp   string `json:"o,omitempty"`
 		}
 		out := []g{}
-		for _, m := range c.Games {
+		for id, m := range c.Games {
 			if m.Queue != 420 || m.Remake || m.End < from {
 				continue
 			}
-			out = append(out, g{m.End, m.Champ, m.Win, m.K, m.D, m.A, m.Opp})
+			out = append(out, g{id, m.End, m.Champ, m.Win, m.K, m.D, m.A, m.Opp})
 		}
 		sort.Slice(out, func(i, j int) bool { return out[i].End < out[j].End })
 		b, _ := json.Marshal(map[string]any{"games": out})
