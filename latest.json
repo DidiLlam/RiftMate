@@ -1,7 +1,7 @@
 {
- "version": "3.2.1",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.1.exe",
- "size": 10725376,
- "sha256": "54d67e9efc13abdf33e0dc33fb40d362a816e8a167ef12139ca4d170db40fd09",
- "notes": "- App del mòbil: l'ordinador li envia els teus campions més jugats perquè surtin primer\n- App d'Android 1.1.0: campions dins de l'app (la graella surt a l'instant), els teus campions primer i actualització en un toc"
+ "version": "3.2.2",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.2.exe",
+ "size": 10727424,
+ "sha256": "7a61de03760c7dae31037b822ed70ad73a64a68153302593c633a96cef7fbd41",
+ "notes": "- App del mòbil: la selecció s'envia com a molt cada 1,5 s (abans cada canvi dels companys) i el registre diu si el relé la refusa\n- Bans: si el client encara no dona la llista, surten tots els campions\n- App d'Android 1.2.0: so propi en lloc de l'alarma"
 }
