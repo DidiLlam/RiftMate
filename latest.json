@@ -1,7 +1,7 @@
 {
- "version": "3.3.5",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.5.exe",
- "size": 10848768,
- "sha256": "07275150b425f8c03959cf3d752bd8b4c88f3d427d83a707f64b4e4f836262d3",
- "notes": "- Mòbil: a Guies hi surten tots els campions (amb cercador); la guia d'un campió nou la fa l'ordinador en aquell moment\n- Mòbil: Esmeralda en lloc de Maragda"
+ "version": "3.3.6",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.6.exe",
+ "size": 10860032,
+ "sha256": "88be8a9540feb80d4a575fc927bba1e9a76603433c6fd05e3cdb708d91e04112",
+ "notes": "- Mòbil: a les guies, els vídeos oficials de cada habilitat i vídeos de YouTube (guies, partides de pros i jugades) que es veuen dins de l'app"
 }
