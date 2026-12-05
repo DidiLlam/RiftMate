@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 )
 
 type csAction struct {
@@ -160,6 +162,9 @@ func csState(list string, keys bool) map[string]any {
 			var ids []int
 			lcuGet(path, &ids)
 			res["keys"] = ids
+			if list == "pick" {
+				res["fav"] = favKeys()
+			}
 		} else {
 			res["list"] = csChampList(path)
 		}
@@ -262,4 +267,54 @@ func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	json.NewEncoder(w).Encode(v)
+}
+
+// favKeys: your most played champions (match history of the account you play with), most first, for the app's
+// grid: they go in front, no search needed
+var (
+	favMu   sync.Mutex
+	favAt   time.Time
+	favList []int
+)
+
+func favKeys() []int {
+	favMu.Lock()
+	defer favMu.Unlock()
+	if time.Since(favAt) < 10*time.Minute && favList != nil {
+		return favList
+	}
+	cnt := map[string]int{}
+	histMu.Lock()
+	for _, m := range loadHist() {
+		if m.Board == nil {
+			continue
+		}
+		for _, p := range m.Board.Players {
+			if p.Me && p.Champ != "" {
+				cnt[strings.ToLower(p.Champ)]++
+			}
+		}
+	}
+	histMu.Unlock()
+	championByKey(1) // loads the champion list
+	type kc struct{ k, n int }
+	var all []kc
+	ddChampMu.Lock()
+	for key, c := range ddChamps {
+		if n := cnt[strings.ToLower(c.ID)]; n > 0 {
+			k, _ := strconv.Atoi(key)
+			all = append(all, kc{k, n})
+		}
+	}
+	ddChampMu.Unlock()
+	sort.Slice(all, func(i, j int) bool { return all[i].n > all[j].n })
+	favList = []int{}
+	for i, x := range all {
+		if i >= 10 {
+			break
+		}
+		favList = append(favList, x.k)
+	}
+	favAt = time.Now()
+	return favList
 }

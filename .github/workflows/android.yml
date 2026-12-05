@@ -24,6 +24,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Champions inside the app
+        run: |
+          pip install --quiet pillow
+          python3 tools/android_champs.py android/app/src/main/assets/champs
       - name: Build
         env:
           # the signing key's password: the key only signs this app (an update must come with the same key)

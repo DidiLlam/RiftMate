@@ -16,6 +16,8 @@ input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);ba
 .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;max-height:48vh;overflow:auto;margin-top:8px}
 .gr button{padding:4px;background:none;color:var(--muted);font-size:.66rem;font-weight:600;border:2px solid transparent;min-width:0}.gr button img{width:100%;aspect-ratio:1;border-radius:10px;display:block}
 .gr button.sel{border-color:var(--orange);color:var(--fg)}
+.gr .gh{grid-column:1/-1;margin:4px 0 0;font-size:.75rem;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+#pickBox .lock{position:sticky;bottom:0}
 .lock{width:100%;margin-top:10px;padding:16px;font-size:1.1rem;background:var(--orange);color:#1a0f05}.lock:disabled{opacity:.35}
 .sp{display:flex;gap:8px}.sp select{flex:1;padding:12px;border-radius:10px;background:#0c1311;color:var(--fg);border:1px solid var(--line);font-size:1rem}
 .pg{display:flex;flex-direction:column;gap:6px;margin-top:8px}.pg button{text-align:left}.pg button.cur{outline:2px solid var(--ready)}
@@ -28,29 +30,36 @@ input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);ba
 <h1><i>⬡</i> RiftMate <small id="st"></small></h1>
 <div id="upd"></div>
 <div id="app"></div>
+<div class="card" id="pickBox" hidden><input id="q" placeholder="Busca un campió" autocomplete="off"><div class="gr" id="gr"></div><button class="lock" id="lockBtn" disabled>Bloquejar</button></div>
+<div id="rest"></div>
 <script>
 const BASE = (!window.RM && new URLSearchParams(location.search).get("base")) || "https://ntfy.sh";   // ?base= only for tests in a browser
 const RMb = window.RM || {topic: () => localStorage.getItem("topic") || "", setTopic: t => localStorage.setItem("topic", t), listening: () => true, setListening: () => {}, vibrate: () => {}, version: () => 0, open: u => window.open(u), batteryOk: () => true, askBattery: () => {}};
 const SP = {4: "Flash", 14: "Ignite", 12: "Teleport", 7: "Heal", 3: "Exhaust", 21: "Barrier", 6: "Ghost", 1: "Cleanse", 11: "Smite"};
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const $ = s => document.querySelector(s);
-let topic = RMb.topic(), cs = null, csAt = 0, champs = {}, ver = "", sel = 0, selType = "", msg = "", typing = false, es = null, lastSeen = 0;
+let topic = RMb.topic(), cs = null, csAt = 0, champs = {}, ver = "", sel = 0, selType = "", msg = "", es = null, lastSeen = 0;
 
-// the champions (names and pictures), from Riot's Data Dragon; kept for the next time
+// the champions: names and pictures come inside the app (assets/champs, made when the app is built), so the grid
+// is there at once; a champion newer than the app is read from Riot's Data Dragon
 async function loadChamps(){
-  try { const c = JSON.parse(localStorage.getItem("champs") || "null"); if (c && c.ver) { champs = c.map; ver = c.ver; } } catch (e) {}
-  try {
-    const v = (await (await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json())[0];
-    if (v !== ver) {
-      const d = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${v}/data/es_ES/champion.json`)).json();
-      const map = {}; for (const c of Object.values(d.data)) map[c.key] = {id: c.id, n: c.name};
-      champs = map; ver = v; localStorage.setItem("champs", JSON.stringify({ver, map}));
-    }
-  } catch (e) {}
+  try { const d = await (await fetch("champs/champs.json")).json(); champs = d.map; ver = d.ver; } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem("champsNew") || "null"); if (c) Object.assign(champs, c); } catch (e) {}
   draw();
 }
+async function loadNewChamps(keys){
+  const miss = keys.filter(k => !champs[k]); if (!miss.length || loadNewChamps.busy) return;
+  loadNewChamps.busy = true;
+  try {
+    const v = (await (await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json())[0];
+    const d = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${v}/data/es_ES/champion.json`)).json();
+    const add = {}; for (const c of Object.values(d.data)) if (!champs[c.key]) add[c.key] = {id: c.id, n: c.name, v};
+    Object.assign(champs, add); localStorage.setItem("champsNew", JSON.stringify(add)); gridSig = ""; draw();
+  } catch (e) {}
+}
 const cName = k => champs[k]?.n || ("#" + k);
-const img = (k, cls) => k > 0 && champs[k] ? `<img class="${cls || ""}" src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${champs[k].id}.png" alt="">` : `<i></i>`;
+const pic = k => champs[k]?.v ? `https://ddragon.leagueoflegends.com/cdn/${champs[k].v}/img/champion/${champs[k].id}.png` : `champs/${k}.webp`;
+const img = (k, cls) => k > 0 && champs[k] ? `<img class="${cls || ""}" src="${pic(k)}" alt="">` : `<i></i>`;
 
 function send(o){ if (o?.a !== "state") RMb.vibrate(); return fetch(`${BASE}/${topic}-r`, {method: "POST", body: typeof o === "string" ? o : JSON.stringify(o)}).catch(() => { msg = "No hi ha connexió."; draw(); }); }
 
@@ -93,33 +102,26 @@ function draw(){
       ${msg ? `<p class="warn">${esc(msg)}</p>` : ""}</div>`;
     return;
   }
-  if (typing) return;   // don't redraw under the finger while searching
   const phase = cs?.phase || "";
-  let h = "";
+  let h = "", rest = "", a = null, mine = false;
   if (phase === "ReadyCheck") {
     h = `<div class="card"><h2>Partida trobada!</h2><div class="big"><button class="acc" onclick="send('accept')">Acceptar</button><button class="dec" onclick="send('decline')">Rebutjar</button></div></div>`;
   } else if (phase === "ChampSelect") {
-    const a = cs.turn || cs.next, mine = !!cs.turn, me = cs.me || {}, tp = a ? (a.type === "ban" ? "banejar" : "triar") : "";
+    a = cs.turn || cs.next; mine = !!cs.turn;
+    const me = cs.me || {}, tp = a ? (a.type === "ban" ? "banejar" : "triar") : "";
     const left = cs.left > 0 ? Math.max(0, Math.round(cs.left - (Date.now() - cs.at) / 1000)) : 0;
     h = `<div class="card"><h2><span>${mine ? "Et toca " + tp : a ? "Després et toca " + tp : me.k && !me.hover ? "Campió triat" : "Selecció de campions"}</span><small id="left">${left ? left + " s" : ""}</small></h2>`;
     h += `<div class="tm"><b>Equip</b>${(cs.team || []).map(p => img(p.k, (p.hover ? "h " : "") + (p.me ? "me" : ""))).join("")}</div>`;
     h += `<div class="tm"><b>Rivals</b>${(cs.enemy || []).map(p => img(p.k)).join("")}</div>`;
     if ((cs.bans || []).length) h += `<div class="tm"><b>Bans</b>${cs.bans.map(k => img(k, "x")).join("")}</div>`;
-    if (a) {
-      if (selType !== a.type) { selType = a.type; sel = a.champ || 0; }
-      const keys = (cs.keys || []).filter(k => champs[k]).sort((x, y) => cName(x).localeCompare(cName(y)));
-      h += `<input id="q" placeholder="Busca un campió" oninput="filter()" onfocus="typing=true" onblur="setTimeout(()=>{typing=false},400)">`;
-      h += `<div class="gr" id="gr">${keys.length ? keys.map(k => `<button data-n="${esc(cName(k).toLowerCase())}" class="${k === sel ? "sel" : ""}" onclick="pick(${k})">${img(k)}${esc(cName(k))}</button>`).join("") : `<p class="muted">Carregant els campions…</p>`}</div>`;
-      h += `<button class="lock" ${mine && sel ? "" : "disabled"} onclick="send({a:'lock',champ:${sel}})">${mine ? (a.type === "ban" ? "Banejar " : "Bloquejar ") + (sel ? esc(cName(sel)) : "") : "Encara no és el teu torn"}</button>`;
-    }
+    h += `</div>`;
     if (me.k > 0 && !me.hover) {
       const opt = v => Object.entries(SP).map(([k, n]) => `<option value="${k}"${+k === v ? " selected" : ""}>${n}</option>`).join("");
-      h += `<h2 style="margin-top:16px"><span>Encanteris</span></h2><div class="sp"><select id="s1" onchange="spells()">${opt(me.s1)}</select><select id="s2" onchange="spells()">${opt(me.s2)}</select></div>`;
-      h += `<h2 style="margin-top:16px"><span>Runes</span></h2><button class="chal" onclick="send({a:'challenger',champ:${me.k}})">Runes dels Challengers de ${esc(cName(me.k))}</button>`;
-      h += `<div class="pg">${(cs.pages || []).map(p => `<button class="${p.cur ? "cur" : ""}" onclick="send({a:'page',id:${p.id}})">${esc(p.name)}</button>`).join("")}</div>`;
+      rest = `<div class="card"><h2><span>Encanteris</span></h2><div class="sp"><select id="s1" onchange="spells()">${opt(me.s1)}</select><select id="s2" onchange="spells()">${opt(me.s2)}</select></div>
+        <h2 style="margin-top:16px"><span>Runes</span></h2><button class="chal" onclick="send({a:'challenger',champ:${me.k}})">Runes dels Challengers de ${esc(cName(me.k))}</button>
+        <div class="pg">${(cs.pages || []).map(p => `<button class="${p.cur ? "cur" : ""}" onclick="send({a:'page',id:${p.id}})">${esc(p.name)}</button>`).join("")}</div></div>`;
     }
-    if (msg) h += `<p class="muted">${esc(msg)}</p>`;
-    h += `</div>`;
+    if (msg) rest += `<p class="muted">${esc(msg)}</p>`;
   } else {
     const listening = RMb.listening();
     h = `<div class="card wait"><b>Esperant la partida</b><p class="muted">Quan salti, et sonarà un avís per acceptar-la, i aquí podràs fer els bans, el pick i les runes.</p>
@@ -128,21 +130,49 @@ function draw(){
       ${listening && !RMb.batteryOk() ? `<p class="warn">Perquè l'avís arribi a temps, deixa que RiftMate funcioni sense restriccions de bateria.</p><button onclick="RMb.askBattery()">Permetre-ho</button>` : ""}
       <p class="muted" style="margin-top:12px">Vinculat al tema <code>${esc(topic)}</code> · <a href="#" onclick="unpair();return false" style="color:var(--muted)">desvincular</a></p></div>`;
   }
-  const og = $("#gr"), sy = og ? og.scrollTop : 0, qv = ($("#q") || {}).value || "";
-  el.innerHTML = h;
-  const ng = $("#gr"); if (ng) ng.scrollTop = sy;
-  const nq = $("#q"); if (nq && qv) { nq.value = qv; filter(); }
+  el.innerHTML = h; $("#rest").innerHTML = rest;
+  drawGrid(a, mine);
+}
+// the grid stays put between messages (no flicker, no scroll lost): rebuilt only when the list changes
+let gridSig = "";
+function drawGrid(a, mine){
+  const box = $("#pickBox");
+  if (!a) { box.hidden = true; return; }
+  box.hidden = false;
+  if (selType !== a.type) { selType = a.type; sel = a.champ || 0; $("#q").value = ""; }
+  const keys = cs.keys || [], fav = a.type === "pick" ? (cs.fav || []).filter(k => keys.includes(k)) : [];
+  loadNewChamps(keys);
+  const sig = a.type + ":" + keys.join(",") + ":" + fav.join(",") + ":" + Object.keys(champs).length;
+  if (sig !== gridSig) {
+    gridSig = sig;
+    const rest = keys.filter(k => !fav.includes(k)).sort((x, y) => cName(x).localeCompare(cName(y)));
+    const btn = k => `<button data-k="${k}" data-n="${esc(cName(k).toLowerCase())}">${img(k)}${esc(cName(k))}</button>`;
+    $("#gr").innerHTML = keys.length ? (fav.length ? `<p class="gh">Els teus</p>${fav.map(btn).join("")}<p class="gh">Tots</p>` : "") + rest.map(btn).join("") : `<p class="muted">Esperant la llista de campions…</p>`;
+    filter();
+  }
+  document.querySelectorAll("#gr button").forEach(b => b.classList.toggle("sel", +b.dataset.k === sel));
+  const lb = $("#lockBtn");
+  lb.disabled = !(mine && sel);
+  lb.textContent = mine ? (a.type === "ban" ? "Banejar " : "Bloquejar ") + (sel ? cName(sel) : "") : "Encara no és el teu torn";
 }
 function pick(k){ sel = k; send({a: "hover", champ: k}); draw(); }
-function filter(){ const v = $("#q").value.toLowerCase(); document.querySelectorAll("#gr button").forEach(b => b.style.display = b.dataset.n.includes(v) ? "" : "none"); }
+function filter(){ const v = $("#q").value.toLowerCase(); document.querySelectorAll("#gr button").forEach(b => b.style.display = b.dataset.n.includes(v) ? "" : "none"); document.querySelectorAll("#gr .gh").forEach(p => p.style.display = v ? "none" : ""); }
+$("#q").addEventListener("input", filter);
+$("#gr").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) pick(+b.dataset.k); });
+$("#lockBtn").addEventListener("click", () => { if (sel) send({a: "lock", champ: sel}); });
 function spells(){ send({a: "spells", s1: +$("#s1").value, s2: +$("#s2").value}); }
 // the countdown, between messages
 setInterval(() => { const l = $("#left"); if (l && cs?.left > 0) { const v = Math.max(0, Math.round(cs.left - (Date.now() - cs.at) / 1000)); l.textContent = v ? v + " s" : ""; } }, 500);
 // a newer version of the app
+let updUrl = "";
+function doUpdate(){ if (RMb.update) RMb.update(updUrl); else RMb.open(updUrl); }
+// how the update goes (called by the app)
+window.rmUpd = st => { const m = $("#updMsg"); if (!m) return;
+  m.textContent = {perm: "Permet que RiftMate instal·li les seves actualitzacions (s'ha obert la pantalla) i torna a prémer Actualitzar.", down: "Descarregant…", ready: "Confirma la instal·lació a la pantalla d'Android.", error: "No s'ha pogut descarregar. Torna-ho a provar."}[st] || ""; };
 async function checkUpdate(){
   try {
     const d = await (await fetch("https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/android.json", {cache: "no-store"})).json();
-    if (d.code > RMb.version()) $("#upd").innerHTML = `<div class="card upd"><p><b>Hi ha una versió nova de l'app (${esc(d.version)}).</b></p><button onclick="RMb.open('${esc(d.url)}')">Descarregar-la</button></div>`;
+    if (d.code > RMb.version()) { updUrl = d.url; $("#upd").innerHTML = `<div class="card upd"><p><b>Hi ha una versió nova de l'app (${esc(d.version)}).</b></p><button id="updBtn" onclick="doUpdate()">Actualitzar</button><p class="muted" id="updMsg"></p></div>`; }
   } catch (e) {}
 }
 loadChamps(); if (topic) { listen(); send({a: "state"}); } draw(); checkUpdate();

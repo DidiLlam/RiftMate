@@ -3,6 +3,8 @@ package cat.riftmate.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -17,6 +19,11 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /** The app's screen: a web page in the app (assets/index.html) that talks to RiftMate on the computer. */
 public class MainActivity extends Activity {
@@ -81,6 +88,10 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
+    private void js(String code) {
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); });
+    }
+
     class Bridge {
         @JavascriptInterface
         public String topic() { return Relay.topic(MainActivity.this); }
@@ -110,6 +121,40 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public int version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
+
+        /** the new version, in one tap: downloaded by the app and handed to Android, which asks you to confirm */
+        @JavascriptInterface
+        public void update(String url) {
+            if (url == null || !url.startsWith("https://")) return;
+            if (!getPackageManager().canRequestPackageInstalls()) { // the first time: allow RiftMate to install its updates
+                runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))));
+                js("rmUpd('perm')");
+                return;
+            }
+            js("rmUpd('down')");
+            new Thread(() -> {
+                try {
+                    PackageInstaller pi = getPackageManager().getPackageInstaller();
+                    int sid = pi.createSession(new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL));
+                    try (PackageInstaller.Session s = pi.openSession(sid)) {
+                        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+                        h.setConnectTimeout(15000);
+                        h.setReadTimeout(30000);
+                        try (InputStream in = h.getInputStream(); OutputStream out = s.openWrite("riftmate.apk", 0, -1)) {
+                            byte[] buf = new byte[65536];
+                            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                            s.fsync(out);
+                        }
+                        Intent i = new Intent(MainActivity.this, UpdateReceiver.class);
+                        PendingIntent p = PendingIntent.getBroadcast(MainActivity.this, 3, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+                        s.commit(p.getIntentSender());
+                    }
+                    js("rmUpd('ready')");
+                } catch (Exception e) {
+                    js("rmUpd('error')");
+                }
+            }).start();
         }
 
         @JavascriptInterface
