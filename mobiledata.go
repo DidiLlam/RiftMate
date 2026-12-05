@@ -152,7 +152,26 @@ func mobileData(w, q string) any {
 				lp[id] = l["delta"]
 			}
 		}
-		return map[string]any{"m": json.RawMessage(raw), "lp": lp, "rep": rep}
+		out := map[string]any{"m": json.RawMessage(raw), "lp": lp, "rep": rep, "ver": dataDragonVersion()}
+		if start == 0 { // the top of the page: your rank and the LP of your last Solo/Duo games (the chart)
+			series := []map[string]any{}
+			for _, r := range mobileReports(200) {
+				if l, ok := r["lp"].(map[string]any); ok && l["queue"] == "RANKED_SOLO_5x5" && len(series) < 15 {
+					series = append(series, map[string]any{"date": r["date"], "c": r["champion"], "d": l["delta"], "acct": r["acct"]})
+				}
+			}
+			out["series"] = series
+			if rk := rankJSON(false); json.Valid(rk) {
+				out["rank"] = json.RawMessage(rk)
+			}
+		}
+		return out
+	case "board": // one game's scoreboard with every player's rank (as when you open it on the PC)
+		b, err := ranksForMatch(q)
+		if err != nil {
+			return map[string]any{"error": err.Error()}
+		}
+		return json.RawMessage(b)
 	case "hist":
 		out := []map[string]any{}
 		for _, r := range mobileReports(80) {

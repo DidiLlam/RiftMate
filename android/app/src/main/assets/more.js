@@ -118,7 +118,7 @@ function drawRang(){
     const qs = d.rank?.queues || [], solo = qs.find(q => q.queue === "RANKED_SOLO_5x5");
     let h = "";
     if (d.rank?.error) h += `<div class="card"><p class="warn">${d.rank.error === "no_key" ? "A l'ordinador falta la clau de Riot." : esc(d.rank.error)}</p></div>`;
-    for (const q of qs) h += `<div class="card"><img class="emb" alt="" onerror="this.remove()" src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/emblem-${String(q.tier || "").toLowerCase()}.png"><p class="muted">${q.queue === "RANKED_SOLO_5x5" ? "Solo/Duo" : "Flex"}</p><div class="big2 tier">${TIER_CA[q.tier] || q.tier} ${TIERS.indexOf(q.tier) >= 7 ? "" : (DIV[q.rank] || "")} · ${q.lp} LP</div><p>${q.wins}V – ${q.losses}D · ${q.wr}%</p></div>`;
+    for (const q of qs) h += `<div class="card">${emblem(q.tier, "embr")}<p class="muted">${q.queue === "RANKED_SOLO_5x5" ? "Solo/Duo" : "Flex"}</p><div class="big2 tier">${TIER_CA[q.tier] || q.tier} ${TIERS.indexOf(q.tier) >= 7 ? "" : (DIV[q.rank] || "")} · ${q.lp} LP</div><p>${q.wins}V – ${q.losses}D · ${q.wr}%</p></div>`;
     // today and the LP of your last Solo/Duo games (the account you play with)
     const lp = (d.lp || []).filter(x => typeof x.d === "number" && (!d.rank?.riot_id || !x.acct || x.acct === d.rank.riot_id));
     const td = lp.filter(x => String(x.date).startsWith(d.today || today()));
@@ -144,13 +144,35 @@ function gameRow(g){
   return `<div class="li ${win ? "win" : lose ? "lose" : ""}" onclick="openReport('${esc(g.date)}')">${imgId(g.id)}<div class="x"><b><span class="rs">${esc(g.result || "—")}</span>${typeof lp === "number" ? ` <small>${lp >= 0 ? "+" : ""}${lp} LP</small>` : ""}</b><small>${esc(g.champion)}${g.opponent ? " contra " + esc(g.opponent) : ""} · ${esc(String(g.date).slice(5, 16))}</small></div>
     <div class="r"><b>${k.join("/")}</b><small>${g.csm != null ? (+g.csm).toFixed(1) + " CS/min" : ""}</small></div></div>`;
 }
-// ---------- Games: the history as on the PC (Riot's scoreboard of each game) ----------
+// ---------- Games: the history as on the PC (rank, LP chart, a card per game, its scoreboard when opened) ----------
 const SPELL_DD = {Flash: "SummonerFlash", Ignite: "SummonerDot", Heal: "SummonerHeal", Teleport: "SummonerTeleport", Exhaust: "SummonerExhaust",
   Barrier: "SummonerBarrier", Ghost: "SummonerHaste", Cleanse: "SummonerBoost", Smite: "SummonerSmite"};
-const ddImg = (kind, file) => `https://ddragon.leagueoflegends.com/cdn/${ver}/img/${kind}/${file}.png`;
+let ddv = localStorage.getItem("ddv") || "";
+const ddImg = (kind, file) => `https://ddragon.leagueoflegends.com/cdn/${ddv || ver}/img/${kind}/${file}.png`;
 const champPic = id => { idx(); const k = keyOfId[String(id || "").toLowerCase()]; return k ? pic(k) : ddImg("champion", id); };
-const fmt1 = x => (Math.round(x * 10) / 10).toFixed(1);
-let mhList = [], mhLP = {}, mhRep = {}, mhNext = 0;
+const emblemUrl = t => `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/emblem-${String(t || "").toLowerCase()}.png`;
+const emblem = (t, cls) => t ? `<span class="${cls || "embx"}"><img src="${emblemUrl(t)}" alt="" onerror="this.parentNode.remove()"></span>` : "";
+const fmt1 = x => (Math.round(x * 10) / 10).toFixed(1).replace(".", ",");
+const kGold = v => v >= 1000 ? (v / 1000).toFixed(1).replace(".", ",") + "k" : String(v);
+// runes: Riot's own icons (Data Dragon), read once
+let RUNES = null;
+async function loadRunes(){
+  if (RUNES || !ddv) return;
+  try { const list = await getJSON(`https://ddragon.leagueoflegends.com/cdn/${ddv}/data/es_ES/runesReforged.json`); RUNES = {};
+    for (const st of list) { RUNES[st.id] = st.icon; for (const sl of st.slots || []) for (const r of sl.runes || []) RUNES[r.id] = r.icon; }
+    fillRunes(); } catch (e) {}
+}
+function fillRunes(){ if (!RUNES) return; document.querySelectorAll("img.rn[data-rune]").forEach(i => { const ic = RUNES[i.dataset.rune]; if (ic) { i.src = "https://ddragon.leagueoflegends.com/cdn/img/" + ic; i.removeAttribute("data-rune"); } }); }
+const runeImg = id => id ? `<img class="rn" data-rune="${id}" alt="">` : "";
+const spellImg = x => SPELL_DD[x] ? `<img src="${ddImg("spell", SPELL_DD[x])}" alt="">` : `<img alt="">`;
+const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `fa ${m} min` : m < 1440 ? `fa ${Math.round(m / 60)} h` : `fa ${Math.round(m / 1440)} d`; };
+const DIV_TXT = {I: 1, II: 2, III: 3, IV: 4};
+const TIER_IDX = t => TIERS.indexOf(t);
+const absOf = q => { const t = TIER_IDX(q.tier); return t < 0 ? null : t >= 7 ? 2800 + q.lp : t * 400 + (4 - (DIV_TXT[q.rank] || 4)) * 100 + q.lp; };
+const absName = a => { if (a >= 2800) return {tier: "MASTER", rank: "", lp: a - 2800}; const t = Math.floor(a / 400); return {tier: TIERS[t], rank: ["IV", "III", "II", "I"][Math.floor((a % 400) / 100)], lp: a % 100}; };
+const tierTxt = n => `${TIER_CA[n.tier] || n.tier}${TIER_IDX(n.tier) >= 7 ? "" : " " + (DIV_TXT[n.rank] || "")}`;
+
+let mhList = [], mhLP = {}, mhRep = {}, mhNext = 0, mhTop = "", mhOpen = {};
 function mhCard(m){
   const b = m.board, me = b?.players?.find(p => p.me); if (!me) return "";
   const team = (b.teams || []).find(t => t.id === me.team) || {}, win = team.win, rmk = me.remake;
@@ -167,35 +189,130 @@ function mhCard(m){
   const its = me.items || [], items = [0, 1, 2, 6].map(i => it(its[i], i === 6 ? "trk" : "")).join("") + [3, 4, 5].map(i => it(its[i])).join("");
   const side = id => b.players.filter(p => p.team === id).map(p => `<div class="${p.me ? "me" : ""}"><img src="${champPic(p.champ)}" alt="">${esc(p.name || "")}</div>`);
   const L = side(100), R = side(200), ppl = L.map((x, i) => x + (R[i] || "<div></div>")).join("");
-  const kc = kda >= 5 ? "hi" : kda >= 3 ? "ok" : "", ago = m.end ? new Date(m.end * 1000).toLocaleDateString("ca", {day: "numeric", month: "short"}) : "";
-  const rep = mhRep[m.id];
-  return `<div class="mh ${rmk ? "" : win ? "win" : "lose"}${me.badge === "MVP" ? " mvp" : ""}"${rep ? ` onclick="openReport('${esc(rep)}')"` : ""}>
+  const kc = kda >= 5 ? "hi" : kda >= 3 ? "ok" : "";
+  const dur = `${Math.floor(m.duration / 60)}:${String(m.duration % 60).padStart(2, "0")}`;
+  return `<div class="mh ${rmk ? "" : win ? "win" : "lose"}${me.badge === "MVP" ? " mvp" : ""}" onclick="mhToggle('${esc(m.id)}')">
     <div class="chp"><img src="${champPic(me.champ)}" alt=""><span>${me.level}</span></div>
     <div class="mid">
-      <div class="hd"><b>${rmk ? "Remake" : win ? "Victòria" : "Derrota"}</b>${typeof lp === "number" ? `<span class="lp ${lp >= 0 ? "up" : "dn"}">${lp >= 0 ? "+" : ""}${lp} LP</span>` : ""}<span>${esc(m.queue_txt || "")} · ${Math.round(mins)} min · ${ago}</span></div>
+      <div class="hd"><b>${rmk ? "Remake" : win ? "Victòria" : "Derrota"}</b>${typeof lp === "number" ? `<span class="lp ${lp >= 0 ? "up" : "dn"}">${lp >= 0 ? "+" : ""}${lp} LP</span>` : ""}<span>· ${esc(m.queue_txt || "")} · ${dur}${m.end ? " · " + ago(m.end) : ""}</span></div>
       <div class="row">
-        <div class="st"><b class="kda ${kc}">${me.d ? fmt1(kda).replace(".", ",") : "Perfect"} KDA</b><small>${me.k} / ${me.d} / ${me.a}</small></div>
-        <div class="st"><b>${fmt1(me.cs / mins).replace(".", ",")} CS/min</b><small>${me.cs} CS</small></div>
-        <div class="sr">${(me.spells || []).map(x => SPELL_DD[x] ? `<img src="${ddImg("spell", SPELL_DD[x])}" alt="">` : "").join("")}</div>
-        <div class="itm">${items}</div>
+        <div class="st"><b class="kda ${kc}">${me.d ? fmt1(kda) : "Perfect"} KDA</b><small>${me.k} / ${me.d} / ${me.a}</small></div>
+        <div class="st"><b>${fmt1(me.cs / mins)} CS/min</b><small>${me.cs} CS</small></div>
+        <div class="st"><b>${Math.round(me.gold / mins)} or/min</b><small>${kGold(me.gold)} d'or</small></div>
       </div>
+      <div class="row"><div class="sr">${(me.spells || []).map(spellImg).join("")}${runeImg(me.keystone)}${runeImg(me.sub)}</div><div class="itm">${items}</div></div>
       ${bd.length ? `<div class="bdg">${bd.join("")}</div>` : ""}
     </div>
-    <div class="ppl">${ppl}</div></div>`;
+    <div class="ppl">${ppl}</div></div>` + (mhOpen[m.id] ? `<div class="sbx" id="sb-${esc(m.id)}">${mhOpen[m.id] === "loading" ? `<p class="muted">Carregant la taula…</p>` : boardHTML(mhOpen[m.id])}</div>` : "");
 }
-function mhRender(d, add){
-  if (d.error) return `<div class="card"><p class="warn">${d.error === "no_key" ? "A l'ordinador falta la clau de Riot." : esc(d.error)}</p></div>`;
+// the scoreboard, as on the PC but in two lines per player (a phone is narrow)
+function boardHTML(b){
+  if (!b?.players) return `<p class="warn">No s'ha pogut llegir la taula.</p>`;
+  const maxDmg = Math.max(1, ...b.players.map(p => p.dmg || 0)), place = n => ["1r", "2n", "3r", "4t"][n - 1] || `${n}è`;
+  const myTeam = (b.players.find(p => p.me) || {}).team;
+  const teams = b.teams.slice().sort((a, c) => (c.id === myTeam) - (a.id === myTeam));
+  return `<h3>Taula de la partida</h3>` + teams.map(t => {
+    const side = t.id === 100 ? "blue" : "red";
+    const head = `<div class="sbh"><b class="${side}">${t.id === 100 ? "Equip blau" : "Equip vermell"}</b> · <b class="${t.win ? "ok" : "lossc"}">${t.win ? "Victòria" : "Derrota"}</b> · ${t.k} / ${t.d} / ${t.a}
+      <small>🗼${t.towers ?? 0} · 🐉${t.dragons ?? 0} · 🟣${t.barons ?? 0} · ${kGold(t.gold || 0)} d'or · ${(t.dmg || 0).toLocaleString("ca-ES")} de dany</small>
+      ${t.bans?.length ? `<div class="bans">${t.bans.map(id => `<img src="${champPic(id)}" alt="">`).join("")}</div>` : ""}</div>`;
+    const rows = b.players.filter(p => p.team === t.id).map(p => {
+      const kda = (p.k + p.a) / Math.max(1, p.d), its = p.items || [];
+      return `<div class="sbr ${side}${p.me ? " me" : ""}">
+        <div class="c1"><div class="chp2"><img src="${champPic(p.champ)}" alt=""><span>${p.level}</span></div>
+          <div class="sp">${(p.spells || []).map(spellImg).join("")}${runeImg(p.keystone)}${runeImg(p.sub)}</div>
+          <div class="nm"><b>${esc(p.name || "")}</b><span class="bb ${p.badge ? p.badge.toLowerCase() : ""}">${p.badge || place(p.place)}</span>${p.tier ? `<span class="tr">${emblem(p.tier, "embs")}${TIER_IDX(p.tier) >= 7 ? "" : (DIV_TXT[p.rank] || "")}</span>` : ""}</div>
+          <div class="kd"><b>${p.k} / ${p.d} / ${p.a}</b><small class="${kda >= 4 ? "hi" : ""}">${kda.toFixed(2).replace(".", ",")} KDA</small></div></div>
+        <div class="c2"><div class="its">${its.slice(0, 6).map(id => `<span>${id ? `<img src="${ddImg("item", id)}" alt="" onerror="this.remove()">` : ""}</span>`).join("")}<span class="tk">${its[6] ? `<img src="${ddImg("item", its[6])}" alt="">` : ""}</span></div>
+          <small>${p.cs} CS · ${Math.round((p.kp || 0) * 100)}% KP</small>
+          <div class="dm"><b>${(p.dmg || 0).toLocaleString("ca-ES")}</b><i><em style="width:${(100 * (p.dmg || 0) / maxDmg).toFixed(1)}%"></em></i></div></div></div>`;
+    }).join("");
+    return head + rows;
+  }).join("") + `<p class="muted" style="font-size:.72rem">Dades oficials de Riot. El rang és el de Solo/Duo de cada jugador. La classificació (MVP, ACE, 1r…10è) és la puntuació de l'app, com al PC.</p>`;
+}
+async function mhToggle(id){
+  if (mhOpen[id]) { delete mhOpen[id]; mhPaint(); return; }
+  mhOpen[id] = "loading"; mhPaint();
+  try { const h = await ask("board", id); mhOpen[id] = h?.board || {error: 1}; const m = mhList.find(x => x.id === id); if (m && h?.board) m.board = h.board; }
+  catch (e) { mhOpen[id] = {}; }
+  mhPaint();
+}
+// the rank, as at the top of the PC's history
+function rankCard(rank){
+  const q = (rank?.queues || []).find(x => x.queue === "RANKED_SOLO_5x5"); if (!q) return "";
+  const a = absOf(q), next = a != null && a < 2800 ? Math.floor(a / 100) * 100 + 100 : null, nn = next != null ? absName(next) : null;
+  return `<div class="card rk">${emblem(q.tier, "embl")}<div class="rkt"><b>${tierTxt(q)}</b><small>${q.lp} LP · Solo/Duo</small></div><div class="rkw"><b>${q.wins}V ${q.losses}D</b><small>Win rate ${q.wr}%</small></div>
+    ${nn ? `<div class="rkn">${emblem(nn.tier, "embs")}<b>${tierTxt(nn)}</b> et falten ${next - a} LP</div>` : ""}</div>`;
+}
+// the LP of the last Solo/Duo games, as on the PC (the ridge: rising for wins, falling for losses, the line of the
+// next division and the column of what's left), without the champions on it
+function lpChart(d){
+  const q = (d.rank?.queues || []).find(x => x.queue === "RANKED_SOLO_5x5"), a = q ? absOf(q) : null;
+  const ser = (d.series || []).filter(x => typeof x.d === "number" && (!d.rank?.riot_id || !x.acct || x.acct === d.rank.riot_id));
+  if (a == null || a >= 2800 || ser.length < 2) return "";
+  const games = ser.slice().reverse(), pts = []; let cur = a;
+  for (const g of ser) { pts.unshift({v: cur, g}); cur -= g.d; }
+  pts.unshift({v: cur, g: null});
+  const next = Math.floor(a / 100) * 100 + 100, W = 360, H = 190, L = 6, R = 70, T = 22, B = 22;
+  const vs = pts.map(p => p.v).concat(next), lo = Math.min(...vs) - 10, hi = Math.max(...vs) + 6;
+  const X = i => L + (W - L - R) * i / (pts.length - 1), Y = v => T + (H - T - B) * (hi - v) / Math.max(1, hi - lo), base = H - B;
+  let g = `<defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd8ff"/><stop offset="1" stop-color="#2f8fc9"/></linearGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#e0a93c"/></linearGradient>
+    <linearGradient id="gp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9fd0" stop-opacity="0"/><stop offset=".5" stop-color="#ffb3dc" stop-opacity=".85"/><stop offset="1" stop-color="#ff9fd0" stop-opacity="0"/></linearGradient></defs>`;
+  for (let i = 1; i < pts.length; i++) {
+    const up = pts[i].v >= pts[i - 1].v, x0 = X(i - 1), x1 = X(i);
+    g += `<polygon points="${x0},${base} ${x0},${Y(pts[i - 1].v)} ${x1},${Y(pts[i].v)} ${x1},${base}" fill="url(#${up ? "gw" : "gl"})"/>`;
+  }
+  // the pink glow where the result changes (a peak or a valley), as on the PC
+  for (let i = 1; i < pts.length - 1; i++) if ((pts[i].v - pts[i - 1].v) * (pts[i + 1].v - pts[i].v) < 0)
+    g += `<rect x="${X(i) - 6}" y="${Y(pts[i].v)}" width="12" height="${base - Y(pts[i].v)}" fill="url(#gp)"/>`;
+  g += `<polyline fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" points="${pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ")}"/>`;
+  g += `<line x1="${L}" x2="${W - R + 4}" y1="${Y(next)}" y2="${Y(next)}" stroke="#3fd07a" stroke-width="2"/>`;
+  pts.forEach((p, i) => { if (!p.g) return; const up = p.g.d > 0;
+    g += `<text x="${X(i)}" y="${Y(p.v) - 6}" text-anchor="middle" font-size="9" font-weight="700" fill="${up ? "#bfeaff" : "#ffe2a8"}">${up ? "+" : ""}${p.g.d}</text>`; });
+  g += `<text x="${X(pts.length - 1)}" y="${Y(a) - 16}" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">ARA</text>`;
+  // the days under it
+  let lastDay = "";
+  pts.forEach((p, i) => { if (!p.g) return; const day = String(p.g.date).slice(0, 10); if (day === lastDay) return; lastDay = day;
+    const dt = new Date(day + "T12:00"); g += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#8fa39c">${["dg", "dl", "dt", "dc", "dj", "dv", "ds"][dt.getDay()]} ${dt.getDate()}/${dt.getMonth() + 1}</text>`; });
+  // the column: what's left to the next division
+  const cx = W - R + 18, cw = 26, ch = H - T - B - 10, fill = ch * (a % 100) / 100;
+  g += `<rect x="${cx}" y="${T}" width="${cw}" height="${ch}" rx="13" fill="#1f3a3a" stroke="#5fe0d0" stroke-opacity=".5"/>
+    <rect x="${cx}" y="${T + ch - fill}" width="${cw}" height="${fill}" rx="13" fill="#4fd1d9"/>
+    <text x="${cx + cw + 5}" y="${T + 14}" font-size="10" font-weight="800" fill="#ffd27a">+${next - a}</text>
+    <text x="${cx + cw + 5}" y="${T + 26}" font-size="8" fill="#ffd27a">LP</text>`;
+  const total = a - pts[0].v, w = ser.filter(x => x.d > 0).length;
+  return `<div class="card lpc"><div class="lph"><b>Et falten ${next - a} LP per a ${tierTxt(absName(next))}</b><small>${ser.length} partides · ${w}V ${ser.length - w}D · <b class="${total >= 0 ? "ok" : "lossc"}">${total >= 0 ? "+" : ""}${total} LP</b></small></div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg></div>`;
+}
+function mhPaint(){
+  const el = $("#tPartides"); if (!el) return;
+  el.innerHTML = mhTop + (mhList.map(mhCard).join("") || `<div class="card"><p class="muted">Encara no hi ha partides.</p></div>`) + (mhMoreOk ? `<button style="width:100%" onclick="mhMore(this)">Més partides</button>` : "");
+  fillRunes();
+}
+let mhMoreOk = false;
+function mhTake(d, add){
+  if (d.error) return false;
+  if (d.ver && d.ver !== ddv) { ddv = d.ver; localStorage.setItem("ddv", ddv); }
+  loadRunes();
   Object.assign(mhLP, d.lp || {}); Object.assign(mhRep, d.rep || {});
+  if (!add) { mhList = []; if (d.rank || d.series) mhTop = rankCard(d.rank) + lpChart(d); }
   const seen = new Set(mhList.map(m => m.id));
-  if (!add) mhList = [];
-  for (const m of d.m?.matches || []) if (!seen.has(m.id) || !add) mhList.push(m);
-  const more = (d.m?.matches || []).length >= 10;
-  return (mhList.map(mhCard).join("") || `<div class="card"><p class="muted">Encara no hi ha partides.</p></div>`) + (more ? `<button style="width:100%" onclick="mhMore(this)">Més partides</button>` : "");
+  for (const m of d.m?.matches || []) if (!seen.has(m.id)) mhList.push(m);
+  mhMoreOk = (d.m?.matches || []).length >= 10;
+  return true;
 }
-function drawPartides(){ mhNext = 10; showData($("#tPartides"), "matches", "0", d => mhRender(d, false)); }
+function drawPartides(){
+  mhNext = 10;
+  showData($("#tPartides"), "matches", "0", d => {
+    if (d.error) return `<div class="card"><p class="warn">${d.error === "no_key" ? "A l'ordinador falta la clau de Riot." : esc(d.error)}</p></div>`;
+    mhTake(d, false); setTimeout(fillRunes, 0);
+    return mhTop + (mhList.map(mhCard).join("") || `<div class="card"><p class="muted">Encara no hi ha partides.</p></div>`) + (mhMoreOk ? `<button style="width:100%" onclick="mhMore(this)">Més partides</button>` : "");
+  });
+}
 async function mhMore(btn){
   btn.disabled = true; btn.textContent = "Carregant…";
-  try { const d = await ask("matches", String(mhNext)); mhNext += 10; $("#tPartides").innerHTML = mhRender(d, true); }
+  try { const d = await ask("matches", String(mhNext)); mhNext += 10; mhTake(d, true); mhPaint(); }
   catch (e) { btn.disabled = false; btn.textContent = "Més partides"; }
 }
 async function openReport(date){
