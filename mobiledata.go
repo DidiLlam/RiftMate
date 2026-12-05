@@ -97,6 +97,30 @@ func mobileGuide(champ string) map[string]any {
 			}
 		}
 	}
+	// a champion you've never opened on the PC: the guide is made now, the same way (the AI, from Riot's kit)
+	if out["ai"] == nil && loadConfig().AIKey != "" {
+		if kit := champKit(champ); kit != "" {
+			name := champ
+			championByKey(1)
+			ddChampMu.Lock()
+			for _, c := range ddChamps {
+				if strings.EqualFold(c.ID, champ) {
+					name = c.Name
+				}
+			}
+			ddChampMu.Unlock()
+			body, _ := json.Marshal(map[string]string{"Champ": champ, "Name": name, "Patch": dataDragonVersion(), "Kit": kit})
+			cl := &http.Client{Timeout: 65 * time.Second}
+			if r, err := cl.Post(fmt.Sprintf("http://127.0.0.1:%d/api/guideai", port), "application/json", bytes.NewReader(body)); err == nil {
+				g, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+				r.Body.Close()
+				if json.Valid(g) {
+					out["ai"] = json.RawMessage(g)
+					logf("App del mòbil: guia de %s feta per al mòbil", name)
+				}
+			}
+		}
+	}
 	return out
 }
 

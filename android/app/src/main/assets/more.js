@@ -44,7 +44,7 @@ function ask(w, q = ""){
     if (!topic) { noPC = NO_PAIR; return rej(new Error("unpaired")); }
     const id = Date.now().toString(36) + (++reqN);
     pending[id] = {res: v => { try { localStorage.setItem("c:" + w + "|" + q, JSON.stringify(v)); } catch (e) {} res(v); }, rej,
-      timer: setTimeout(() => { const p = pending[id]; delete pending[id]; noPC = NO_ACK; rej(new Error("timeout")); }, 45000)};
+      timer: setTimeout(() => { const p = pending[id]; delete pending[id]; noPC = NO_ACK; rej(new Error("timeout")); }, w === "guide" ? 75000 : 45000)};
     send({a: "get", w, q, id});
   });
 }
@@ -109,7 +109,7 @@ setInterval(() => {
 
 // ---------- Rank ----------
 const TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"];
-const TIER_CA = {IRON: "Ferro", BRONZE: "Bronze", SILVER: "Plata", GOLD: "Or", PLATINUM: "Platí", EMERALD: "Maragda", DIAMOND: "Diamant", MASTER: "Mestre", GRANDMASTER: "Gran Mestre", CHALLENGER: "Challenger"};
+const TIER_CA = {IRON: "Ferro", BRONZE: "Bronze", SILVER: "Plata", GOLD: "Or", PLATINUM: "Platí", EMERALD: "Esmeralda", DIAMOND: "Diamant", MASTER: "Mestre", GRANDMASTER: "Gran Mestre", CHALLENGER: "Challenger"};
 const DIV = {I: 1, II: 2, III: 3, IV: 4};
 const rankAbs = q => { const t = TIERS.indexOf(q.tier); if (t < 0) return null; return t >= 7 ? 2800 + q.lp : t * 400 + (4 - (DIV[q.rank] || 4)) * 100 + q.lp; };
 const absTxt = a => { if (a >= 2800) return `Mestre+ · ${Math.round(a - 2800)} LP`; const t = Math.floor(a / 400), d = 4 - Math.floor((a % 400) / 100); return `${TIER_CA[TIERS[t]]} ${d} · ${Math.round(a % 100)} LP`; };
@@ -344,17 +344,21 @@ function champIdOf(name){ idx(); const n = String(name || "").toLowerCase().repl
 
 // ---------- Guides ----------
 function drawGuies(){
-  showData($("#tGuies"), "guides", "", d => `<div class="card"><h2>Els teus campions</h2><div class="cg">${(d.champs || []).map(id => `<button onclick="openGuide('${esc(id)}')">${imgId(id)}${esc(nameId(id))}</button>`).join("") || `<p class="muted">Encara no n'hi ha.</p>`}</div></div>`);
+  idx();
+  const all = Object.values(champs).sort((a, b) => a.n.localeCompare(b.n));
+  const allHtml = `<div class="card"><h2>Tots els campions</h2><input id="gq" placeholder="Busca un campió" style="margin-bottom:10px" oninput="guideFilter(this.value)"><div class="cg" id="gall">${all.map(c => `<button data-n="${esc(c.n.toLowerCase())}" onclick="openGuide('${esc(c.id)}')">${imgId(c.id)}${esc(c.n)}</button>`).join("")}</div></div>`;
+  showData($("#tGuies"), "guides", "", d => `<div class="card"><h2>Els teus campions</h2><div class="cg">${(d.champs || []).map(id => `<button onclick="openGuide('${esc(id)}')">${imgId(id)}${esc(nameId(id))}</button>`).join("") || `<p class="muted">Encara no n'hi ha.</p>`}</div></div>` + allHtml);
 }
+function guideFilter(v){ v = v.toLowerCase(); document.querySelectorAll("#gall button").forEach(b => b.style.display = b.dataset.n.includes(v) ? "" : "none"); }
 async function openGuide(id){
-  const el = openPage(nameId(id), `<p class="muted">Carregant la guia…</p>`);
+  const el = openPage(nameId(id), `<p class="muted">Carregant la guia… Si és la primera vegada d'aquest campió, l'ordinador la fa ara (uns segons).</p>`);
   const render = g => {
     let h = "";
     const ai = g.ai && !g.ai.error ? g.ai : null, b = g.bench;
     if (ai) {
       if (ai.role) h += `<div class="card"><p>${esc(ai.role)}</p></div>`;
       if ((ai.tips || []).length) h += `<div class="card"><h2>Consells</h2><ul class="tips">${ai.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
-      if ((ai.combos || []).length) h += `<div class="card"><h2>Combos</h2>${ai.combos.map(c => `<p><b>${esc(c.name || "")}</b><br><span class="chips">${(c.steps || []).map(s => `<span class="chip">${esc(s)}</span>`).join("")}</span>${c.when ? `<br><small class="muted">${esc(c.when)}</small>` : ""}</p>`).join("")}</div>`;
+      if ((ai.combos || []).length) h += `<div class="card"><h2>Combos</h2>${ai.combos.map(c => `<p><b>${esc(c.n || c.name || "")}</b><br><span class="chips">${(c.s || c.steps || []).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</span>${c.how ? `<br><small class="muted">${esc(c.how)}</small>` : ""}</p>`).join("")}</div>`;
       if (ai.spikes) h += `<div class="card"><h2>Moments forts</h2><p>${esc(ai.spikes)}</p></div>`;
       if (ai.practice) h += `<div class="card"><h2>Per practicar</h2><p>${esc(ai.practice)}</p></div>`;
     }
@@ -363,7 +367,7 @@ async function openGuide(id){
         ${b.spells ? `<p>Encanteris: <b>${esc(b.spells.replace("+", " + "))}</b></p>` : ""}${b.skills ? `<p>Habilitats: <b>${esc(b.skills)}</b></p>` : ""}
         ${(b.build || []).length ? `<p>Objectes:</p><div class="chips">${b.build.map(i => `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/item/${i}.png" style="width:38px;height:38px;border-radius:8px" alt="">`).join("")}</div>` : ""}</div>`;
     }
-    return h || `<div class="card"><p class="muted">Encara no hi ha guia d'aquest campió. Obre'l a la pestanya Guies de l'ordinador perquè la faci.</p></div>`;
+    return h || `<div class="card"><p class="muted">${g.ai?.error ? esc(g.ai.error) : "No hi ha guia d'aquest campió: a l'ordinador falta la clau de Gemini (Ajustos) per fer-la."}</p></div>`;
   };
   const c = cached("guide", id); if (c) el.innerHTML = render(c);
   try { const g = await ask("guide", id); if (!$("#page").hidden) $("#pBody").innerHTML = render(g); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
