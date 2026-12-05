@@ -15,25 +15,47 @@ const getJSON = url => getText(url).then(t => JSON.parse(t));
 
 const pending = {};
 let reqN = 0;
-// the answer of the computer to "get"
+// the PC said it got the question
+window.onAck = d => { const p = pending[d.id]; if (p) { p.acked = true; p.pcv = d.v; } };
+// gzip'd base64 -> object
+async function unz(b64){
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  return JSON.parse(txt);
+}
+// the answer of the computer to "get": in pieces (new PCs) or whole / as a file (older ones)
 window.onData = async (d, att) => {
   const p = pending[d.id]; if (!p) return;
-  let data = d.d;
-  if (data === undefined && att?.url) { try { data = await getJSON(att.url); } catch (e) { return p.rej(new Error("file")); } }
+  p.acked = true;
+  let data;
+  if (d.z) {
+    p.parts = p.parts || []; p.parts[d.i] = d.c;
+    if (p.parts.filter(x => x != null).length < d.n) return;
+    try { data = await unz(p.parts.join("")); } catch (e) { delete pending[d.id]; clearTimeout(p.timer); noPC = NO_READ; return p.rej(e); }
+  } else {
+    data = d.d;
+    if (data === undefined && att?.url) { try { data = await getJSON(att.url); } catch (e) { delete pending[d.id]; clearTimeout(p.timer); noPC = NO_FILE; return p.rej(new Error("file")); } }
+  }
   delete pending[d.id]; clearTimeout(p.timer); p.res(data);
 };
 // ask the computer; what it said last time is kept (cache key w|q)
 function ask(w, q = ""){
   return new Promise((res, rej) => {
-    if (!topic) return rej(new Error("unpaired"));
+    if (!topic) { noPC = NO_PAIR; return rej(new Error("unpaired")); }
     const id = Date.now().toString(36) + (++reqN);
     pending[id] = {res: v => { try { localStorage.setItem("c:" + w + "|" + q, JSON.stringify(v)); } catch (e) {} res(v); }, rej,
-      timer: setTimeout(() => { delete pending[id]; rej(new Error("timeout")); }, 45000)};
+      timer: setTimeout(() => { const p = pending[id]; delete pending[id]; noPC = p?.acked ? NO_LOST : NO_ACK; rej(new Error("timeout")); }, 45000)};
     send({a: "get", w, q, id});
   });
 }
 const cached = (w, q = "") => { try { return JSON.parse(localStorage.getItem("c:" + w + "|" + q) || "null"); } catch (e) { return null; } };
-const noPC = `<p class="warn">L'ordinador no respon. Ha de tenir RiftMate obert (i l'opció "Acceptar i triar des del mòbil" activa).</p>`;
+// why it didn't work, as precisely as the app can tell
+const NO_ACK = `<p class="warn">L'ordinador no ha rebut la petició. Comprova que RiftMate està obert i actualitzat (3.2.6 o més nou) i que l'opció "Acceptar i triar des del mòbil" està activa.</p>`;
+const NO_LOST = `<p class="warn">L'ordinador ha rebut la petició, però la resposta no ha arribat. Torna-ho a provar; si continua, envia el registre del PC.</p>`;
+const NO_FILE = `<p class="warn">L'ordinador ha respost, però no he pogut baixar la resposta. Actualitza RiftMate al PC (3.2.6 o més nou).</p>`;
+const NO_READ = `<p class="warn">La resposta de l'ordinador ha arribat malmesa. Torna-ho a provar.</p>`;
+const NO_PAIR = `<p class="warn">El mòbil no està vinculat amb l'ordinador: escaneja el codi QR d'Ajustos al PC.</p>`;
+let noPC = NO_ACK;
 // show what's kept, then ask and show the new one
 async function showData(el, w, q, render){
   const c = cached(w, q);

@@ -98,6 +98,7 @@ function listen(){
     if (m.event && m.event !== "message") return;
     let d; try { d = JSON.parse(m.message); } catch (e) { return; }
     lastSeen = Date.now();
+    if (d.t === "ack") { window.onAck && onAck(d); return; }
     if (d.t === "data") { window.onData && onData(d, m.attachment); return; }
     if (d.t === "res") {
       msg = d.ok ? "Fet." : d.why === "no_data" ? "No tinc partides de Challengers d'aquest campió." : (d.runes === false && d.runes_why === "full") ? "El client no té cap pàgina de runes lliure: esborra'n una." : "No s'ha pogut: " + (d.why || "?");

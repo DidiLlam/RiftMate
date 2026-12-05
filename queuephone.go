@@ -352,6 +352,13 @@ func qpHandle(topic, msg string) {
 	if a == "get" { // the app's other screens: rank, games, reports, guides…
 		w, id, arg := vals.Get("w"), vals.Get("id"), vals.Get("q")
 		logf("App del mòbil: demana %s", w)
+		// "got it" right away: the phone can tell "the PC isn't hearing me" from "the answer got lost"
+		go func() {
+			ack, _ := json.Marshal(map[string]any{"t": "ack", "id": id, "v": version})
+			if err := qpPost(topic+"-s", ack); err != nil {
+				logf("App del mòbil: el relé no accepta la resposta (%v)", err)
+			}
+		}()
 		// apart from the relay loop: a slow answer (Riot, the AI) must not stop the next commands, and a panic in
 		// one screen must not close the app
 		go func() {

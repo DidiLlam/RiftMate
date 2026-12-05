@@ -7,6 +7,8 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -207,32 +209,51 @@ func orJSON(b []byte) []byte {
 }
 
 // qpSendData: the answer on "<topic>-s"; big ones as a file
+// qpSendData: the answer to the phone, gzip'd and in pieces small enough to be plain relay messages (no
+// attachments: one thing less that can fail on the way, and the phone reads them as they come)
 func qpSendData(topic, w, id string, v any) {
 	body, _ := json.Marshal(v)
-	head, _ := json.Marshal(map[string]any{"t": "data", "w": w, "id": id})
-	var req *http.Request
-	if len(body) < 3000 {
-		msg, _ := json.Marshal(map[string]any{"t": "data", "w": w, "id": id, "d": json.RawMessage(body)})
-		req, _ = http.NewRequest("POST", duoBase()+"/"+topic+"-s", bytes.NewReader(msg))
-	} else {
-		req, _ = http.NewRequest("PUT", duoBase()+"/"+topic+"-s", bytes.NewReader(body))
-		req.Header.Set("Filename", "d.json")
-		req.Header.Set("Message", string(head)) // ASCII: what it is, the data is the file
+	var zb bytes.Buffer
+	zw := gzip.NewWriter(&zb)
+	zw.Write(body)
+	zw.Close()
+	enc := base64.StdEncoding.EncodeToString(zb.Bytes())
+	const piece = 3200
+	n := (len(enc) + piece - 1) / piece
+	if n == 0 {
+		n = 1
 	}
-	cl := &http.Client{Timeout: 60 * time.Second}
 	t0 := time.Now()
-	r, err := cl.Do(req)
-	if err != nil {
-		logf("App del mòbil: no he pogut enviar %s (%v)", w, err)
-		return
+	for i := 0; i < n; i++ {
+		part := enc[i*piece : min(len(enc), (i+1)*piece)]
+		msg, _ := json.Marshal(map[string]any{"t": "data", "w": w, "id": id, "z": 1, "i": i, "n": n, "c": part})
+		if err := qpPost(topic+"-s", msg); err != nil {
+			logf("App del mòbil: no he pogut enviar %s (tros %d de %d: %v)", w, i+1, n, err)
+			return
+		}
 	}
-	io.Copy(io.Discard, r.Body)
-	r.Body.Close()
-	if r.StatusCode != 200 {
-		logf("App del mòbil: el relé no ha acceptat %s (HTTP %d, %d KB)", w, r.StatusCode, len(body)/1024)
-		return
+	logf("App del mòbil: %s enviat (%d KB, %d trossos, %d ms)", w, len(body)/1024, n, time.Since(t0).Milliseconds())
+}
+
+// qpPost: one message to the relay; waits and retries once if it says "too many" (ntfy's per-visitor limit)
+func qpPost(topic string, msg []byte) error {
+	cl := &http.Client{Timeout: 30 * time.Second}
+	for try := 0; ; try++ {
+		r, err := cl.Post(duoBase()+"/"+topic, "text/plain", bytes.NewReader(msg))
+		if err != nil {
+			return err
+		}
+		io.Copy(io.Discard, r.Body)
+		r.Body.Close()
+		if r.StatusCode == 200 {
+			return nil
+		}
+		if r.StatusCode == 429 && try == 0 {
+			time.Sleep(6 * time.Second)
+			continue
+		}
+		return fmt.Errorf("HTTP %d", r.StatusCode)
 	}
-	logf("App del mòbil: %s enviat (%d KB, %d ms)", w, len(body)/1024, time.Since(t0).Milliseconds())
 }
 
 // ddIDByName: Data Dragon's id of a champion from its name ("Kai'Sa" -> "Kaisa", "LeBlanc" -> "Leblanc"), or ""
