@@ -108,7 +108,19 @@ func mobileData(w, q string) any {
 				lp = append(lp, map[string]any{"date": r["date"], "d": l["delta"], "acct": r["acct"]})
 			}
 		}
-		return map[string]any{"rank": json.RawMessage(rankJSON(false)), "games": games, "lp": lp, "today": time.Now().Format("2006-01-02")}
+		// the rank asks Riot: never more than 15 s (the phone gives up at 45)
+		rc := make(chan []byte, 1)
+		go func() { rc <- rankJSON(false) }()
+		var rk []byte
+		select {
+		case rk = <-rc:
+		case <-time.After(15 * time.Second):
+			logf("App del mòbil: Riot triga a donar el rang; envio la resta")
+		}
+		if !json.Valid(rk) {
+			rk = []byte("null")
+		}
+		return map[string]any{"rank": json.RawMessage(rk), "games": games, "lp": lp, "today": time.Now().Format("2006-01-02")}
 	case "hist":
 		out := []map[string]any{}
 		for _, r := range mobileReports(80) {

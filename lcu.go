@@ -111,7 +111,13 @@ func lcuDo(method, path string, in, out any) (int, error) {
 }
 
 // ---- champion ids -> names (Data Dragon) ----
-type ddChamp struct{ ID, Name string }
+type ddChamp struct {
+	ID, Name string
+	Tags     []string
+	Attack   int // Data Dragon's 0-10 ratings: how much physical and magic damage the champion deals
+	Magic    int
+	Defense  int
+}
 
 var (
 	ddChampMu sync.Mutex
@@ -124,9 +130,15 @@ func championByKey(key int) ddChamp {
 	if ddChamps == nil {
 		var data struct {
 			Data map[string]struct {
-				ID   string `json:"id"`
-				Key  string `json:"key"`
-				Name string `json:"name"`
+				ID   string   `json:"id"`
+				Key  string   `json:"key"`
+				Name string   `json:"name"`
+				Tags []string `json:"tags"`
+				Info struct {
+					Attack  int `json:"attack"`
+					Defense int `json:"defense"`
+					Magic   int `json:"magic"`
+				} `json:"info"`
 			} `json:"data"`
 		}
 		var body io.Reader
@@ -143,7 +155,7 @@ func championByKey(key int) ddChamp {
 			if json.NewDecoder(body).Decode(&data) == nil {
 				ddChamps = map[string]ddChamp{}
 				for _, c := range data.Data {
-					ddChamps[c.Key] = ddChamp{c.ID, c.Name}
+					ddChamps[c.Key] = ddChamp{c.ID, c.Name, c.Tags, c.Info.Attack, c.Info.Magic, c.Info.Defense}
 				}
 			}
 		}
@@ -244,4 +256,18 @@ func champSelect() map[string]any {
 		}
 	}
 	return map[string]any{"client": true, "active": true, "phase": s.Timer.Phase, "my_position": myPos, "my_team": mine, "their_team": theirs, "bans": bans}
+}
+
+// champInfoHandler: every champion's Data Dragon class tags and damage ratings, by display name (for the draft and
+// the damage/healing advice; public data, the same for every player)
+func champInfoHandler(w http.ResponseWriter, req *http.Request) {
+	championByKey(0)
+	ddChampMu.Lock()
+	out := map[string]any{}
+	for _, c := range ddChamps {
+		out[c.Name] = map[string]any{"id": c.ID, "tags": c.Tags, "ad": c.Attack, "ap": c.Magic, "def": c.Defense}
+	}
+	ddChampMu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(out)
 }

@@ -253,6 +253,8 @@ func asInts(v any) []int {
 
 // qpRelayLoop: listens to what the phone sends ("<topic>-r": the buttons of the notification, plain "accept" or
 // "decline", or the app's JSON) and does it in the client
+var qpListening bool
+
 func qpRelayLoop() {
 	cl := &http.Client{} // a long-lived stream: no timeout
 	lastID, lastTopic, startT := "", "", time.Now().Unix()
@@ -274,9 +276,42 @@ func qpRelayLoop() {
 			time.Sleep(10 * time.Second)
 			continue
 		}
+		// ntfy sends a keepalive every ~45 s: a connection silent for 2 minutes is dead (the PC slept, the network
+		// changed) and would wait forever without hearing the phone again
+		alive := make(chan struct{}, 1)
+		done := make(chan struct{})
+		go func(body io.Closer) {
+			for {
+				select {
+				case <-done:
+					return
+				case <-alive:
+				case <-time.After(2 * time.Minute):
+					logf("App del mòbil: connexió amb el relé muda, reconnecto")
+					qpListening = false
+					body.Close()
+					return
+				}
+			}
+		}(resp.Body)
+		if resp.StatusCode != 200 {
+			logf("App del mòbil: el relé no deixa escoltar (HTTP %d)", resp.StatusCode)
+			resp.Body.Close()
+			close(done)
+			time.Sleep(30 * time.Second)
+			continue
+		}
+		if !qpListening {
+			qpListening = true
+			logf("App del mòbil: escoltant el mòbil")
+		}
 		sc := bufio.NewScanner(resp.Body)
 		sc.Buffer(make([]byte, 64<<10), 64<<10)
 		for sc.Scan() {
+			select {
+			case alive <- struct{}{}:
+			default:
+			}
 			var m struct {
 				ID      string `json:"id"`
 				Event   string `json:"event"`
@@ -291,6 +326,7 @@ func qpRelayLoop() {
 			}
 			qpHandle(c.Topic, strings.TrimSpace(m.Message))
 		}
+		close(done)
 		resp.Body.Close()
 		time.Sleep(2 * time.Second)
 	}
@@ -315,7 +351,18 @@ func qpHandle(topic, msg string) {
 	a := vals.Get("a")
 	if a == "get" { // the app's other screens: rank, games, reports, guides…
 		w, id, arg := vals.Get("w"), vals.Get("id"), vals.Get("q")
-		go qpSendData(topic, w, id, mobileData(w, arg))
+		logf("App del mòbil: demana %s", w)
+		// apart from the relay loop: a slow answer (Riot, the AI) must not stop the next commands, and a panic in
+		// one screen must not close the app
+		go func() {
+			defer func() {
+				if e := recover(); e != nil {
+					logf("App del mòbil: error preparant %s: %v", w, e)
+					qpSendData(topic, w, id, map[string]any{"error": "pc"})
+				}
+			}()
+			qpSendData(topic, w, id, mobileData(w, arg))
+		}()
 		return
 	}
 	if a == "state" { // the app opened: what's happening now

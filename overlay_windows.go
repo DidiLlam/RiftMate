@@ -411,7 +411,7 @@ func ovLayout(h uintptr) (sig string, plates []ovRect, header string, faces []ov
 		for _, sp := range r.Spells {
 			list = append(list, ovChip{row: r.Row, kind: sp.Kind, label: sp.Spell, left: leftOf(sp.Left, sp.End), icon: sp.Icon})
 		}
-		if r.Ult != nil {
+		if r.Ult != nil && r.Ult.Has { // never for enemies: Riot forbids tracking enemy ultimates
 			list = append(list, ovChip{row: r.Row, kind: "R", label: "R", left: leftOf(r.Ult.Left, r.Ult.End), icon: r.Ult.Icon})
 		}
 		if r.Zh != nil { // always, dimmed while they don't have it (as in the Timers tab)

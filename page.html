@@ -550,7 +550,7 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
     <button class="b refall" id="refAll" type="button" title="Actualitza-ho tot: rang, LP, temporada, historial i informes (si has jugat sense RiftMate obert)">⟳ <span>Actualitzar</span></button></div>
   </header>
   <div class="whero topbanner" aria-hidden="true"><div><p class="wtitle" data-noi18n>RiftMate</p><p class="wsub">El teu coach de veu</p></div></div>
-  <div class="tabs" role="tablist"><button role="tab" id="tabT" aria-selected="true">Temporitzador</button><button role="tab" id="tabR" aria-selected="false">Informes</button><button role="tab" id="tabB" aria-selected="false">Best plays</button><button role="tab" id="tabH" aria-selected="false">Historial</button><button role="tab" id="tabC" aria-selected="false">Coach</button><button role="tab" id="tabG" aria-selected="false">Guies</button><button role="tab" id="tabS" aria-selected="false">Temporada</button><button role="tab" id="tabM" aria-selected="false">MMR</button><button role="tab" id="tabL" aria-selected="false">Lore</button><button role="tab" id="tabA" aria-selected="false">Ajustos</button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tabT" aria-selected="true">Temporitzador</button><button role="tab" id="tabR" aria-selected="false">Informes</button><button role="tab" id="tabB" aria-selected="false">Best plays</button><button role="tab" id="tabH" aria-selected="false">Historial</button><button role="tab" id="tabC" aria-selected="false">Coach</button><button role="tab" id="tabG" aria-selected="false">Guies</button><button role="tab" id="tabS" aria-selected="false">Temporada</button><button role="tab" id="tabM" aria-selected="false">LP</button><button role="tab" id="tabL" aria-selected="false">Lore</button><button role="tab" id="tabA" aria-selected="false">Ajustos</button></div>
   <div class="updbar" id="updBar" hidden></div>
   <div class="session" id="session" hidden></div>
   <section class="card acctask" id="acctAsk" hidden></section>
@@ -2208,6 +2208,8 @@ const SPELLS = ["Flash","Ignite","Teleport","Heal","Exhaust","Barrier","Ghost","
 const LANES = [["Top","Teleport"],["Jungla","Ignite"],["Mid","Ignite"],["ADC","Heal"],["Suport","Exhaust"]];
 // rows 0-4: enemies by lane · rows 5-8: my teammates
 // rows 0-4: enemies by lane · rows 5-9: my team by lane (my own row included, marked "Tu")
+// Riot forbids tracking enemy ultimate cooldowns (by hand or automatically): only allies get an Ulti timer
+const NO_ULT = i => ROWS[i]?.team === "foe";
 const ROWS = LANES.map(([label, def]) => ({label, def, team: "foe"})).concat(LANES.map(([label, def]) => ({label, def, team: "ally"})));
 const NROWS = ROWS.length;
 const rowLabel = i => ($(`#lane${i}`)?.textContent) || ROWS[i].label;
@@ -2319,7 +2321,7 @@ ROWS.forEach(({label: lane, def: def2, team}, i) => {
       <div class="t" id="t${i}-s1" role="button" tabindex="0"><span class="fill"></span><img class="spi" id="i${i}-s1" alt=""><select id="s1-${i}" aria-label="Primer encanteri"></select><span class="cd">llest</span></div>
       <div class="t" id="t${i}-s2" role="button" tabindex="0"><span class="fill"></span><img class="spi" id="i${i}-s2" alt=""><select id="s2-${i}" aria-label="Segon encanteri"></select><span class="cd">llest</span></div>
       <button class="t" id="t${i}-Zhonya" type="button"><span class="fill"></span><img class="spi" id="i${i}-Zhonya" alt=""><span class="nm alt">Zhonya</span><span class="cd">llest</span></button>
-      <button class="t ult" id="t${i}-R" type="button"><span class="fill"></span><img class="spi" id="i${i}-R" alt=""><span class="nm alt">Ulti</span><span class="cd">llest</span></button>
+      <button class="t ult" id="t${i}-R" type="button"${team === "foe" ? " hidden" : ""}><span class="fill"></span><img class="spi" id="i${i}-R" alt=""><span class="nm alt">Ulti</span><span class="cd">llest</span></button>
     </div>`;
   (team === "ally" ? alliesBox : enemies).appendChild(el);
   const nm = el.querySelector(`#name${i}`); nm.value = saved.name;
@@ -2389,6 +2391,7 @@ function leftFromText(text){
 }
 const fmtLeft = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 function setLeft(i, slot, spell, left){
+  if (spell === "R" && NO_ULT(i)) return false;
   const haste = spell === "Zhonya" ? 0 : ($(`#boots${i}`).checked ? 10 : 0) + ($(`#cosmic${i}`).checked ? 18 : 0);
   const total = spell === "R" ? ultCooldown(i) : CD[spell] / (1 + haste / 100);
   if (!total || !(left > 0)) return false;
@@ -2422,6 +2425,7 @@ function clipSoon(){
 // fromVoice: always (re)start; from a tap: a second tap cancels
 function startTimer(i, slot, spell, fromVoice){
   const key = `${i}-${slot}`;
+  if (spell === "R" && NO_ULT(i)) return;
   if (timers[key] && !fromVoice) { duoTell(i, spell, 0, true); return cancel(key); }
   const haste = spell === "Zhonya" ? 0 : ($(`#boots${i}`).checked?10:0) + ($(`#cosmic${i}`).checked?18:0);
   const total = spell === "R" ? ultCooldown(i) : CD[spell] / (1 + haste/100);
@@ -2495,7 +2499,7 @@ function mirrorPush(){
     const known = knownChamp(name, i), ri = $(`#i${i}-R`);
     rows.push({row: i, name, lane: LANE_NAMES[i], icon: known ? champImg(champId(known)) : "", spells: sps.map((sp, k) => { const t = timers[`${i}-${slotFor(i, sp)}`];
       return {spell: sp, icon: SPELL_IMG[sp] ? spellIcon(sp) : "", kind: sp === "Flash" ? "flash" : sps.includes("Flash") ? "other" : k === 0 ? "flash" : "other", left: t ? Math.max(0, (t.end - now) / 1000) : 0, end: t ? t.end : 0}; }),
-      ult: {left: timers[`${i}-R`] ? Math.max(0, (timers[`${i}-R`].end - now) / 1000) : 0, end: timers[`${i}-R`]?.end || 0, has: true, icon: ri && ri.style.display !== "none" && ri.src ? ri.src : ""},
+      ult: {left: timers[`${i}-R`] ? Math.max(0, (timers[`${i}-R`].end - now) / 1000) : 0, end: timers[`${i}-R`]?.end || 0, has: !NO_ULT(i), icon: ri && ri.style.display !== "none" && ri.src ? ri.src : ""},
       zh: {left: timers[`${i}-Zhonya`] ? Math.max(0, (timers[`${i}-Zhonya`].end - now) / 1000) : 0, end: timers[`${i}-Zhonya`]?.end || 0, has: !!$(`#t${i}-Zhonya`)?.classList.contains("owned"), icon: itemIcon(3157)}}); }
   // the game clock now (not when the game data last arrived) and absolute times (ms): the overlay counts from them
   // on its own, so a late or bunched update can't make it jump back and forth
@@ -2849,37 +2853,20 @@ async function renderStop(){
     ${th("Després de…")}${row("una victòria", afterW)}${row("una derrota", afterL)}${row("dues derrotes seguides", after2L)}</table></div>
     <p class="note">${N} partides de Solo/Duo (sense remakes); mitjana: ${Math.round(100 * all)}%. "vs la resta": punts de diferència amb totes les altres partides. "Clar" vol dir que la diferència és massa gran per ser sort (95%); "probable", gairebé (90%). Ull: les sessions llargues pesen més quan vas guanyant, perquè quan perds plegues abans; per això "4a o més" sol sortir alt. Per hores i dies, mira <i>Quan jugues millor</i> a Temporada.</p>`;
 }
+// LP only, as Riot gives them: Riot forbids MMR/ELO calculators, so the app no longer estimates the hidden MMR
 function renderMmr(){
   const el = $("#mmrBody"); if (!el) return;
   const d = mmrData();
-  if (d.est == null) { el.innerHTML = `<section class="card"><h2>El teu MMR</h2><p class="note">Encara no hi ha prou partides de Solo/Duo amb els LP apuntats per estimar-lo.</p></section>`; return; }
-  const diff = Math.round(d.est - (myRankAbs ?? d.est)), f = n => n.toFixed(1).replace(".", ",");
-  const verdict = Math.abs(diff) < 25 ? "Està al nivell del teu rang." : diff > 0 ? `Està uns ${diff} LP per sobre del teu rang: pujaràs més ràpid del que baixes.` : `Està uns ${-diff} LP per sota del teu rang: per això guanyes menys del que perds.`;
-  const needWins = diff < -25 ? Math.ceil(-diff / 25) : 0;
+  if (d.W == null && d.L == null) { el.innerHTML = `<section class="card"><h2>Els teus LP</h2><p class="note">Encara no hi ha partides de Solo/Duo amb els LP apuntats.</p></section>`; return; }
+  const f = n => n.toFixed(1).replace(".", ",");
   const rate = g => { const n = g.length, w = g.filter(r => r.lp.delta > 0).length, lp = g.reduce((a, r) => a + r.lp.delta, 0); return n ? `${n} partides · ${Math.round(100 * w / n)}% victòries · ${lp >= 0 ? "+" : ""}${lp} LP` : "cap partida"; };
-  // the comparison at a glance: the estimate and your rank as points on one scale (Iron IV 0 LP = 0, each division
-  // 100), each with its emblem, and the difference
-  const box = (lbl, num, v, emb) => { const n = absName(Math.max(0, Math.round(v))); return `<div class="mmrbox"><div class="mmrcell"><span class="note">${lbl}</span><b class="mmrnum">${Math.round(num)}</b></div>
-    <div class="mmrcell"><span class="note">${emb}</span><div class="mmrrank">${emblemImg(n.tier, "mmremb")}<b data-noi18n>${esc(tierTxt({tier: n.tier, rank: n.rank}))} (${n.lp} LP)</b></div></div></div>`; };
-  const rk = myRankAbs ?? d.est, dd = Math.round(d.est) - Math.round(rk);
-  const health = Math.abs(dd) < 100 ? "Res de què preocupar-se: el teu MMR està dins del marge normal." : dd < 0 ? "Per sota del marge normal: guanyaràs menys LP dels que perds fins que el recuperis." : "Per sobre del marge normal: guanyaràs més LP dels que perds i pujaràs ràpid.";
-  const top = `<section class="card"><h2>Resultat</h2>${box("El teu MMR", d.est, d.est, "Rang que li correspon")}
-    <h3 class="mmrh">El teu rang</h3>${box("MMR del teu rang", rk, rk, "Rang")}
-    <h3 class="mmrh">Salut</h3><div class="mmrhealth"><b class="mmrnum">${Math.round(d.est)} − ${Math.round(rk)} = ${dd > 0 ? "+" : ""}${dd}</b><p>${health}</p></div>
-    <p class="note">Escala de l'app: Ferro IV amb 0 LP = 0, cada divisió 100 punts. És una estimació.</p></section>`;
-  el.innerHTML = top + `<section class="card"><h2>El teu MMR estimat</h2>
-    <div class="mmrbig"><b data-noi18n>~${esc(mmrRank(d.est))}</b><span class="mmrv ${diff < -25 ? "bad" : diff > 25 ? "good" : ""}">${diff > 0 ? "▲" : diff < 0 ? "▼" : "="} ${Math.abs(diff)} LP</span></div>
-    <p>${verdict}${needWins ? ` Si encadenes unes <b>${needWins} victòries netes</b> (victòries menys derrotes), els LP et tornaran a ser favorables.` : ""}</p>
-    <ul class="mmrwhy">
-      ${d.off != null ? `<li><b>LP:</b> guanyes <b>+${f(d.W)}</b> i perds <b>−${f(d.L)}</b> de mitjana (últimes ${d.n} partides) → ${d.off >= 0 ? "+" : ""}${Math.round(d.off)} LP respecte del rang.</li>` : ""}
-      ${d.lobN ? `<li><b>Amb qui jugues:</b> la mitjana dels altres jugadors de les teves últimes ${d.lobN} partides en solitari és <b data-noi18n>${esc(mmrRank(d.lobAvg))}</b> (l'última, el ${esc(String(d.lobLast).slice(0, 10))}).${d.off != null ? ` Només és orientatiu: quan puges, les últimes partides són d'on venies; el MMR surt dels LP.` : ""}</li>` : ""}
-    </ul>
-    <p class="note">És una estimació: Riot no ensenya el MMR enlloc.</p></section>
-    <section class="card"><h2>Evolució</h2>${mmrChart(d.hist) || `<p class="note">Calen més partides amb LP apuntats.</p>`}</section>
+  el.innerHTML = `<section class="card"><h2>Els teus LP</h2><ul class="mmrwhy">
+      ${d.W != null ? `<li>Quan guanyes: <b>+${f(d.W)}</b> LP de mitjana.</li>` : ""}
+      ${d.L != null ? `<li>Quan perds: <b>−${f(d.L)}</b> LP de mitjana.</li>` : ""}
+    </ul><p class="note">Les últimes ${d.n} partides de Solo/Duo, amb els LP que dona Riot.</p></section>
     ${mmrForecast(d)}
     <section class="card" id="stopCard"><h2>Quan plegar</h2><p class="note">Calculant…</p></section>
-    ${d.duoG.length ? `<section class="card"><h2>Amb duo i en solitari</h2><ul class="mmrwhy"><li><b>Amb duo:</b> ${rate(d.duoG)}</li><li><b>En solitari:</b> ${rate(d.soloG)}</li></ul>
-      <p class="note">Amb un company de més rang, el sistema us busca rivals del nivell dels dos junts (més a prop del seu): partides més difícils per a tu, i cada derrota et baixa el MMR igual.</p></section>` : ""}`;
+    ${d.duoG.length ? `<section class="card"><h2>Amb duo i en solitari</h2><ul class="mmrwhy"><li><b>Amb duo:</b> ${rate(d.duoG)}</li><li><b>En solitari:</b> ${rate(d.soloG)}</li></ul></section>` : ""}`;
   renderStop();
 }
 // ---------- Duo: shared timers ----------
@@ -2898,6 +2885,7 @@ function duoApply(m){
   const i = [0, 1, 2, 3, 4].find(k => { const n = $(`#name${k}`).value.trim(); return n && (norm(rowEnglish(k) || "") === norm(m.champ) || norm(n) === norm(m.champ)); });
   if (i == null) { plog(`Duo: ${m.champ} no és a la teva partida`); return; }
   const who = $(`#name${i}`).value.trim(), sp = m.spell;
+  if (sp === "R") return;   // enemy ultimates are not tracked (Riot policy)
   if (!["R", "Zhonya"].includes(sp) && game?.spells?.[i] && !game.spells[i].includes(sp)) { plog(`Duo: ${sp} ${m.champ} no quadra amb els encanteris que porta`); return; }
   duoApplying = true;
   try {
