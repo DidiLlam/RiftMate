@@ -203,8 +203,9 @@ async function openGuide(id){
 
 // ---------- More: lore, Best plays, friends, study ----------
 function drawMes(){
-  const up = window.RM?.relayUp ? RM.relayUp() : null;
-  $("#tMes").innerHTML = (up == null ? "" : `<p class="muted" style="margin:0 0 10px">Connexió amb el PC: ${up ? "🟢 MQTT (xifrada)" : "🟠 ntfy.sh (MQTT no connecta)"}</p>`) + `<div class="menu"><button onclick="openLore()">📜 Lore dels campions</button><button onclick="openMap()">🗺 Mapa de Runaterra</button><button onclick="openPlays()">🎬 Best plays</button><button onclick="openMeta()">📊 Meta dels Challengers</button><button onclick="openFriends()">👥 Amics</button><button onclick="openStudy()">🧠 Repàs</button></div>`;
+  const up = window.RM?.relayUp ? RM.relayUp() : null, vc = window.RM?.version ? RM.version() : 0;
+  const vtxt = vc ? `${Math.floor(vc / 10000)}.${Math.floor(vc / 100) % 100}.${vc % 100}` : "";
+  $("#tMes").innerHTML = `<p class="muted" style="margin:0 0 10px">${vtxt ? `App ${vtxt}` : ""}${up == null ? "" : `${vtxt ? " · " : ""}Connexió amb el PC: ${up ? "🟢 MQTT (xifrada)" : "🟠 ntfy.sh (MQTT no connecta)"}`}</p>` + `<div class="menu"><button onclick="openLore()">📜 Lore dels campions</button><button onclick="openMap()">🗺 Mapa de Runaterra</button><button onclick="openPlays()">🎬 Best plays</button><button onclick="openMeta()">📊 Meta dels Challengers</button><button onclick="openFriends()">👥 Amics</button><button onclick="openStudy()">🧠 Repàs</button></div>`;
 }
 async function openPlays(){
   const el = openPage("Best plays", `<p class="muted">Carregant…</p>`);
