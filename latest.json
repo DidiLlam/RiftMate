@@ -1,7 +1,7 @@
 {
- "version": "3.2.5",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.5.exe",
- "size": 10819584,
- "sha256": "428c4d264d0c95a45c2fa6a123301004bc428cc292f89bb2f0929e79c1132ab9",
- "notes": "- Torna el temporitzador de la definitiva dels rivals i la pestanya MMR, com estaven\n- Selecció: composició dels dos equips (dany físic/màgic, tancs, qui es cura) i al pick, si aporta el dany que falta\n- Selecció i partida: pla de l'enfrontament per nivells (IA, un cop per parella i pedaç) i avís per veu en arribar a cada nivell\n- Partida: or en objectes per equip i per línia, or que et falta per al següent objecte, dany i curació rivals, temporitzadors d'inhibidors (també a l'overlay i al mòbil)\n- Coach: avisa si els rivals fan sobretot un tipus de dany i quan cal anticuració\n- Informes: notes pròpies a cada partida (també des del mòbil)\n- Nova pestanya Meta: què trien i guanyen els Challenger i GM del teu servidor, per posició"
+ "version": "3.2.6",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.6.exe",
+ "size": 10820608,
+ "sha256": "660097d6eb2e1d7b80ee0b870dd7597b32181eb02f2d8cb502e50545c84b71e3",
+ "notes": "- Mòbil: les respostes van comprimides i en trossos petits, sense fitxers adjunts (era el que més podia fallar)\n- Mòbil: el PC confirma que ha rebut cada petició, i l'app diu exactament on s'ha quedat si alguna cosa falla"
 }
