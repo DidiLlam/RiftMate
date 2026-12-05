@@ -1,7 +1,7 @@
 {
- "version": "3.2.0",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.0.exe",
- "size": 10720768,
- "sha256": "97d396ef6c85a1d9e19af83e3b8eb389936b83f6a690936c1255f22dd1dc9373",
- "notes": "- App d'Android RiftMate: avís per acceptar la partida i selecció de campions (bans, pick, encanteris i runes) des del mòbil, a qualsevol lloc\n- Ajustos → Acceptar i triar des del mòbil: codis per descarregar i vincular l'app"
+ "version": "3.2.1",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.1.exe",
+ "size": 10725376,
+ "sha256": "54d67e9efc13abdf33e0dc33fb40d362a816e8a167ef12139ca4d170db40fd09",
+ "notes": "- App del mòbil: l'ordinador li envia els teus campions més jugats perquè surtin primer\n- App d'Android 1.1.0: campions dins de l'app (la graella surt a l'instant), els teus campions primer i actualització en un toc"
 }
