@@ -1,7 +1,7 @@
 {
- "version": "3.2.2",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.2.exe",
- "size": 10727424,
- "sha256": "7a61de03760c7dae31037b822ed70ad73a64a68153302593c633a96cef7fbd41",
- "notes": "- App del mòbil: la selecció s'envia com a molt cada 1,5 s (abans cada canvi dels companys) i el registre diu si el relé la refusa\n- Bans: si el client encara no dona la llista, surten tots els campions\n- App d'Android 1.2.0: so propi en lloc de l'alarma"
+ "version": "3.2.3",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.3.exe",
+ "size": 10759680,
+ "sha256": "42e2e614a3218fb445aed0c865a1803475946823ac94442b51f3839cc2dcdfe7",
+ "notes": "- App del mòbil: el PC li dona el rang, les partides i els informes, les guies, els amics (i avisa quan un acaba una partida), el rànquing de Best plays i el repàs\n- App d'Android 1.3.0: pestanyes Rang, Partides, Guies i Més (Lore, mapa, Best plays, amics, repàs)"
 }
