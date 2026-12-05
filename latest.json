@@ -1,7 +1,7 @@
 {
- "version": "3.3.6",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.6.exe",
- "size": 10860032,
- "sha256": "88be8a9540feb80d4a575fc927bba1e9a76603433c6fd05e3cdb708d91e04112",
- "notes": "- Mòbil: a les guies, els vídeos oficials de cada habilitat i vídeos de YouTube (guies, partides de pros i jugades) que es veuen dins de l'app"
+ "version": "3.3.7",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.7.exe",
+ "size": 10868736,
+ "sha256": "8aa3fa995c22dc2615ba3511919c7de67f921809aa6e3f9c73becac3651daf23",
+ "notes": "- Mòbil: Best plays mostra les teves jugades (les de 80 o més) i les pots veure al mòbil: l'ordinador n'envia una versió lleugera per MQTT\n- Mòbil: diu quantes jugades esperen la nota de la IA"
 }
