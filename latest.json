@@ -1,7 +1,7 @@
 {
- "version": "3.2.3",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.3.exe",
- "size": 10759680,
- "sha256": "42e2e614a3218fb445aed0c865a1803475946823ac94442b51f3839cc2dcdfe7",
- "notes": "- App del mòbil: el PC li dona el rang, les partides i els informes, les guies, els amics (i avisa quan un acaba una partida), el rànquing de Best plays i el repàs\n- App d'Android 1.3.0: pestanyes Rang, Partides, Guies i Més (Lore, mapa, Best plays, amics, repàs)"
+ "version": "3.2.4",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.4.exe",
+ "size": 10765824,
+ "sha256": "2fecbadb709b8df9d3cf6aa2a6422502220e521702d191244eeed8c4f57fddcc",
+ "notes": "- Mòbil: si la connexió amb el relé queda muda es reconnecta sola (abans el PC podia deixar d'escoltar el mòbil)\n- Mòbil: el rang no bloqueja la resposta si Riot triga\n- Normes de Riot: sense temporitzador de definitiva dels rivals i sense estimació de MMR (la pestanya passa a dir-se LP)"
 }
