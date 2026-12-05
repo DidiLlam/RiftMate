@@ -29,6 +29,20 @@ jobs:
           pip install --quiet pillow
           python3 tools/android_champs.py android/app/src/main/assets/champs
           cp runeterra.jpg android/app/src/main/assets/runeterra.jpg
+      - name: The screens, as one page (they update without a new APK)
+        run: |
+          WEBV=$(date +%s)
+          echo "$WEBV" > android/app/src/main/assets/webv.txt
+          echo "$WEBV" > /tmp/webv
+          cp android/web_app.txt /tmp/webapp
+          python3 - <<'PY'
+          a = "android/app/src/main/assets/"
+          h = open(a + "index.html", encoding="utf-8").read()
+          js = open(a + "more.js", encoding="utf-8").read().replace("</script", "<\\/script")
+          tag = '<script src="more.js"></script>'
+          assert tag in h
+          open("/tmp/web.html", "w", encoding="utf-8").write(h.replace(tag, "<script>" + js + "</script>"))
+          PY
       - name: Build
         env:
           # the signing key's password: the key only signs this app (an update must come with the same key)
@@ -44,6 +58,8 @@ jobs:
           git checkout -f -B dist origin/dist
           cp /tmp/RiftMate.apk RiftMate.apk
           printf '{"version":"%s","code":%d,"url":"https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate.apk"}\n' "$VER" "$CODE" > android.json
-          git add RiftMate.apk android.json
+          cp /tmp/web.html web.html
+          printf '{"v":%s,"app":%s,"url":"https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/web.html"}\n' "$(cat /tmp/webv)" "$(cat /tmp/webapp)" > web.json
+          git add RiftMate.apk android.json web.html web.json
           git commit -m "App d'Android $VER" || exit 0
           for i in 1 2 3; do git push origin HEAD:dist && break; git fetch origin dist; git rebase origin/dist; done

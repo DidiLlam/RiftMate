@@ -43,7 +43,9 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "RM");
         setContentView(web);
         handle(getIntent());
-        web.loadUrl("file:///android_asset/index.html");
+        showPage();
+        // a newer page (the screens) without installing anything: shown as soon as it's here
+        new Thread(() -> { if (WebUpd.check(this, appCode())) runOnUiThread(this::showPage); }).start();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         ListenService.start(this);
@@ -68,6 +70,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (System.currentTimeMillis() - webChecked > 10 * 60000) { // back to the app: a newer page?
+            webChecked = System.currentTimeMillis();
+            new Thread(() -> { if (WebUpd.check(this, appCode())) runOnUiThread(this::showPage); }).start();
+        }
         if (web != null) web.evaluateJavascript("window.rmWake&&rmWake()", null);
     }
 
@@ -94,6 +100,23 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack();
         else super.onBackPressed();
+    }
+
+    private long webChecked = System.currentTimeMillis();
+
+    private int appCode() {
+        try {
+            return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** the page: the downloaded one if it's newer, else the one inside the app (its pictures are the app's either way) */
+    private void showPage() {
+        String html = WebUpd.page(this);
+        if (html != null) web.loadDataWithBaseURL("file:///android_asset/index.html", html, "text/html", "utf-8", null);
+        else web.loadUrl("file:///android_asset/index.html");
     }
 
     private void showVideo(String id) {
@@ -184,7 +207,10 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 try {
                     PackageInstaller pi = getPackageManager().getPackageInstaller();
-                    int sid = pi.createSession(new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL));
+                    PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                    // Android 12+: once RiftMate installed itself, its next updates need no confirmation screen
+                    if (Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+                    int sid = pi.createSession(sp);
                     try (PackageInstaller.Session s = pi.openSession(sid)) {
                         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
                         h.setConnectTimeout(15000);
