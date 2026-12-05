@@ -83,7 +83,7 @@ function listen(){
   es.onopen = () => { $("#st").textContent = ""; };
 }
 // the app comes back to the front: what's happening now
-window.rmWake = () => { topic = RMb.topic(); if (topic) { if (!es || es.readyState === 2) listen(); send({a: "state"}); } draw(); };
+window.rmWake = () => { topic = RMb.topic(); if (topic) { if (!es || es.readyState === 2) listen(); send({a: "state"}); } draw(); if (Date.now() - (checkUpdate.at || 0) > 600000) checkUpdate(); };
 
 function pair(){
   const t = $("#tp").value.trim();
@@ -170,6 +170,7 @@ function doUpdate(){ if (RMb.update) RMb.update(updUrl); else RMb.open(updUrl); 
 window.rmUpd = st => { const m = $("#updMsg"); if (!m) return;
   m.textContent = {perm: "Permet que RiftMate instal·li les seves actualitzacions (s'ha obert la pantalla) i torna a prémer Actualitzar.", down: "Descarregant…", ready: "Confirma la instal·lació a la pantalla d'Android.", error: "No s'ha pogut descarregar. Torna-ho a provar."}[st] || ""; };
 async function checkUpdate(){
+  checkUpdate.at = Date.now();
   try {
     const d = await (await fetch("https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/android.json", {cache: "no-store"})).json();
     if (d.code > RMb.version()) { updUrl = d.url; $("#upd").innerHTML = `<div class="card upd"><p><b>Hi ha una versió nova de l'app (${esc(d.version)}).</b></p><button id="updBtn" onclick="doUpdate()">Actualitzar</button><p class="muted" id="updMsg"></p></div>`; }
