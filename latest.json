@@ -1,7 +1,7 @@
 {
- "version": "3.2.6",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.6.exe",
- "size": 10820608,
- "sha256": "660097d6eb2e1d7b80ee0b870dd7597b32181eb02f2d8cb502e50545c84b71e3",
- "notes": "- Mòbil: les respostes van comprimides i en trossos petits, sense fitxers adjunts (era el que més podia fallar)\n- Mòbil: el PC confirma que ha rebut cada petició, i l'app diu exactament on s'ha quedat si alguna cosa falla"
+ "version": "3.2.7",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.7.exe",
+ "size": 10822144,
+ "sha256": "a6ddde87817f9fe777fd1cd0a9a9b2b2dfbd17b9be26e6144499defe16e8bbf3",
+ "notes": "- Mòbil: el PC gastava massa missatges del relé gratuït (ntfy.sh, 250 al dia): la selecció de campions només s'envia si l'app està oberta, sense els hovers dels companys i com a molt cada 3 s\n- Mòbil: el registre diu clarament quan el relé ha arribat al límit del dia"
 }
