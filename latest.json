@@ -1,7 +1,7 @@
 {
- "version": "3.3.2",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.2.exe",
- "size": 10843136,
- "sha256": "503bec9e0494b760aa349a7ed1fb991737b05c4d13c0fdd85991e07f222bb726",
- "notes": "- Mòbil: l'historial de partides amb el mateix format que al PC (KDA, CS/min, objectes, encanteris, insígnies i els 10 jugadors)"
+ "version": "3.3.3",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.3.exe",
+ "size": 10845696,
+ "sha256": "d68e6a7852915a6b89ae597c322cdf399b205eb0d509947d327983cdbd88b034",
+ "notes": "- Mòbil: Partides com al PC: el rang, la gràfica de LP (sense els campions), una targeta per partida amb or/min, runes i objectes, i en tocar-la la taula de la partida amb el rang dels 10 jugadors\n- Mòbil: l'emblema del rang més gran"
 }
