@@ -1,7 +1,7 @@
 {
- "version": "3.3.3",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.3.exe",
- "size": 10845696,
- "sha256": "d68e6a7852915a6b89ae597c322cdf399b205eb0d509947d327983cdbd88b034",
- "notes": "- Mòbil: Partides com al PC: el rang, la gràfica de LP (sense els campions), una targeta per partida amb or/min, runes i objectes, i en tocar-la la taula de la partida amb el rang dels 10 jugadors\n- Mòbil: l'emblema del rang més gran"
+ "version": "3.3.4",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.4.exe",
+ "size": 10846208,
+ "sha256": "e7c4d35f8764a11557ec9f3932dbd3797079bc3125ed58d5a0883ffddcd5c019",
+ "notes": "- Gràfica de LP: cada partida porta els seus LP (abans dues partides seguides es podien intercanviar els LP: una derrota sortia pujant)"
 }
