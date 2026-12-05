@@ -1,7 +1,7 @@
 {
- "version": "3.2.7",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.2.7.exe",
- "size": 10822144,
- "sha256": "a6ddde87817f9fe777fd1cd0a9a9b2b2dfbd17b9be26e6144499defe16e8bbf3",
- "notes": "- Mòbil: el PC gastava massa missatges del relé gratuït (ntfy.sh, 250 al dia): la selecció de campions només s'envia si l'app està oberta, sense els hovers dels companys i com a molt cada 3 s\n- Mòbil: el registre diu clarament quan el relé ha arribat al límit del dia"
+ "version": "3.3.0",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.0.exe",
+ "size": 10841088,
+ "sha256": "9a28e1a027dbb7bd6f7d32de19ec63af0655870c7621ecf380c53d5ba57c79f4",
+ "notes": "- Mòbil: nou enllaç per MQTT (servidor públic d'EMQX), sense el límit de 250 missatges al dia de ntfy i més ràpid\n- Tot va xifrat d'extrem a extrem (AES-256) amb una clau que només tenen el PC i el teu mòbil\n- Si MQTT no connecta, el PC i l'app tornen sols a ntfy com abans"
 }
