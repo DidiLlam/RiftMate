@@ -350,6 +350,24 @@ function drawGuies(){
   showData($("#tGuies"), "guides", "", d => `<div class="card"><h2>Els teus campions</h2><div class="cg">${(d.champs || []).map(id => `<button onclick="openGuide('${esc(id)}')">${imgId(id)}${esc(nameId(id))}</button>`).join("") || `<p class="muted">Encara no n'hi ha.</p>`}</div></div>` + allHtml);
 }
 function guideFilter(v){ v = v.toLowerCase(); document.querySelectorAll("#gall button").forEach(b => b.style.display = b.dataset.n.includes(v) ? "" : "none"); }
+// the abilities, in Riot's own clips (the ones on the champion's page), played here
+function abilVids(id){
+  idx(); const k = keyOfId[String(id).toLowerCase()]; if (!k) return "";
+  const n = String(k).padStart(4, "0"), u = (key, ext) => `https://d28xe8vt774jo5.cloudfront.net/champion-abilities/${n}/ability_${n}_${key}1.${ext}`;
+  return `<div class="card"><h2>Habilitats</h2><div class="avs">${["P", "Q", "W", "E", "R"].map(key => `<figure><video controls playsinline preload="metadata" muted><source src="${u(key, "webm")}" type="video/webm"><source src="${u(key, "mp4")}" type="video/mp4"></video><figcaption>${key === "P" ? "Passiva" : key}</figcaption></figure>`).join("")}</div></div>`;
+}
+// videos of the champion on YouTube, played inside the app
+const VID_KIND = [["guide", "Guies"], ["proview", "Partides de pros"], ["plays", "Jugades"]];
+function vidsHTML(v){
+  if (!v) return "";
+  const parts = VID_KIND.filter(([k]) => (v[k] || []).length).map(([k, t]) => `<h3>${t}</h3><div class="yvs">${v[k].slice(0, 6).map(x => `<button class="yv" onclick="playYT('${esc(x.id)}')"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt=""><span>${esc(x.title || "")}</span></button>`).join("")}</div>`);
+  return parts.length ? `<div class="card"><h2>Vídeos</h2>${parts.join("")}</div>` : "";
+}
+function playYT(id){
+  if (window.RM?.playVideo) { RM.playVideo(id); return; }
+  // in a browser (tests): a frame on top
+  const d = document.createElement("div"); d.className = "ytov"; d.innerHTML = `<button onclick="this.parentNode.remove()">✕</button><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1" allow="autoplay; fullscreen" allowfullscreen></iframe>`; document.body.appendChild(d);
+}
 async function openGuide(id){
   const el = openPage(nameId(id), `<p class="muted">Carregant la guia… Si és la primera vegada d'aquest campió, l'ordinador la fa ara (uns segons).</p>`);
   const render = g => {
@@ -367,6 +385,7 @@ async function openGuide(id){
         ${b.spells ? `<p>Encanteris: <b>${esc(b.spells.replace("+", " + "))}</b></p>` : ""}${b.skills ? `<p>Habilitats: <b>${esc(b.skills)}</b></p>` : ""}
         ${(b.build || []).length ? `<p>Objectes:</p><div class="chips">${b.build.map(i => `<img src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/item/${i}.png" style="width:38px;height:38px;border-radius:8px" alt="">`).join("")}</div>` : ""}</div>`;
     }
+    h += abilVids(id) + vidsHTML(g.vids);
     return h || `<div class="card"><p class="muted">${g.ai?.error ? esc(g.ai.error) : "No hi ha guia d'aquest campió: a l'ordinador falta la clau de Gemini (Ajustos) per fer-la."}</p></div>`;
   };
   const c = cached("guide", id); if (c) el.innerHTML = render(c);

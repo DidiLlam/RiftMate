@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -97,6 +98,7 @@ func mobileGuide(champ string) map[string]any {
 			}
 		}
 	}
+	out["vids"] = mobileVids(champ)
 	// a champion you've never opened on the PC: the guide is made now, the same way (the AI, from Riot's kit)
 	if out["ai"] == nil && loadConfig().AIKey != "" {
 		if kit := champKit(champ); kit != "" {
@@ -474,4 +476,57 @@ func relayRefused(code int, what string) {
 		relayFullLogged.Store(time.Now().Unix())
 		logf("Relé: ntfy.sh no accepta més missatges d'aquest ordinador ara mateix (HTTP 429). El servei gratuït en deixa 250 al dia per connexió: fins que es renovi, el mòbil no rebrà res del PC")
 	}
+}
+
+// mobileVids: videos of a champion for the app's guide: a guide, pro games and plays, from YouTube's own search
+// (no AI quota), kept for three days; the pro videos the AI already found on the PC come first
+func mobileVids(champ string) map[string][]proVid {
+	file := profileFile("videos_mobil_" + regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(champ, "") + ".json")
+	var c struct {
+		At   int64               `json:"at"`
+		Vids map[string][]proVid `json:"vids"`
+	}
+	if b, err := os.ReadFile(file); err == nil && json.Unmarshal(b, &c) == nil && time.Since(time.Unix(c.At, 0)) < 72*time.Hour && len(c.Vids) > 0 {
+		return c.Vids
+	}
+	name := champ
+	championByKey(1)
+	ddChampMu.Lock()
+	for _, x := range ddChamps {
+		if strings.EqualFold(x.ID, champ) {
+			name = x.Name
+		}
+	}
+	ddChampMu.Unlock()
+	year := time.Now().Year()
+	vids := map[string][]proVid{}
+	var pv proVids
+	if b, err := os.ReadFile(proVidsFile(champ)); err == nil && json.Unmarshal(b, &pv) == nil {
+		for _, v := range pv.Vids {
+			k := v.Kind
+			if k == "" {
+				k = "proview"
+			}
+			vids[k] = append(vids[k], v)
+		}
+	}
+	for k, q := range map[string]string{"guide": fmt.Sprintf("%s guide %d league of legends", name, year), "proview": fmt.Sprintf("%s challenger gameplay %d", name, year), "plays": fmt.Sprintf("%s montage %d", name, year)} {
+		have := map[string]bool{}
+		for _, v := range vids[k] {
+			have[v.ID] = true
+		}
+		for _, v := range ytSearchTitled(q, 6) {
+			if !have[v.ID] && len(vids[k]) < 6 {
+				v.Kind = k
+				vids[k] = append(vids[k], v)
+			}
+		}
+	}
+	if len(vids) > 0 {
+		c.At, c.Vids = time.Now().Unix(), vids
+		if b, err := json.Marshal(c); err == nil {
+			os.WriteFile(file, b, 0o644)
+		}
+	}
+	return vids
 }

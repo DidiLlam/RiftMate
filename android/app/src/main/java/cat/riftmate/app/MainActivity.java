@@ -96,6 +96,39 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
+    private void showVideo(String id) {
+        final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        final android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        final WebView v = new WebView(this);
+        WebSettings ws = v.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        v.setBackgroundColor(0xFF000000);
+        v.setWebViewClient(new WebViewClient());
+        v.setWebChromeClient(new WebChromeClient() {
+            private android.view.View full;
+            @Override
+            public void onShowCustomView(android.view.View view, CustomViewCallback cb) { // the player's full-screen button
+                full = view;
+                box.addView(view, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            }
+            @Override
+            public void onHideCustomView() {
+                if (full != null) box.removeView(full);
+                full = null;
+            }
+        });
+        box.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        d.setContentView(box);
+        d.setOnDismissListener(x -> { v.loadUrl("about:blank"); v.destroy(); });
+        // YouTube's player needs to know which site it's on (without it: "error 153")
+        java.util.Map<String, String> h = new java.util.HashMap<>();
+        h.put("Referer", "https://riftmate.app/");
+        v.loadUrl("https://www.youtube.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0&origin=https://riftmate.app", h);
+        d.show();
+    }
+
     private void js(String code) {
         runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); });
     }
@@ -199,6 +232,13 @@ public class MainActivity extends Activity {
                 }
                 js("rmFetched(" + org.json.JSONObject.quote(id) + "," + (text != null) + "," + org.json.JSONObject.quote(text == null ? "" : text) + ")");
             }).start();
+        }
+
+        /** a YouTube video, played inside the app (a full-screen player; back closes it) */
+        @JavascriptInterface
+        public void playVideo(final String id) {
+            if (id == null || !id.matches("[A-Za-z0-9_-]{11}")) return;
+            runOnUiThread(() -> showVideo(id));
         }
 
         @JavascriptInterface

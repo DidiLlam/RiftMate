@@ -672,3 +672,48 @@ func worldsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("content-type", "application/json")
 	json.NewEncoder(w).Encode(out)
 }
+
+// ytSearchTitled: like ytSearch, with each video's title (YouTube's results page, no AI quota)
+func ytSearchTitled(query string, max int) []proVid {
+	req, _ := http.NewRequest("GET", ytBase()+"/results?search_query="+url.QueryEscape(query), nil)
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+	req.Header.Set("Accept-Language", "en-US,en;q=0.8")
+	req.AddCookie(&http.Cookie{Name: "SOCS", Value: "CAI"})
+	req.AddCookie(&http.Cookie{Name: "CONSENT", Value: "YES+1"})
+	resp, err := loreHTTP.Do(req)
+	if err != nil {
+		return nil
+	}
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	resp.Body.Close()
+	var out []proVid
+	seen := map[string]bool{}
+	page := string(b)
+	idRe := regexp.MustCompile(`"videoRenderer":\{"videoId":"([A-Za-z0-9_-]{11})"`)
+	titleRe := regexp.MustCompile(`"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"`)
+	locs := idRe.FindAllStringSubmatchIndex(page, 40)
+	for i, l := range locs {
+		id := page[l[2]:l[3]]
+		end := len(page)
+		if i+1 < len(locs) {
+			end = locs[i+1][0]
+		}
+		if end-l[1] > 6000 {
+			end = l[1] + 6000
+		}
+		m := titleRe.FindStringSubmatch(page[l[1]:end])
+		if m == nil || seen[id] {
+			continue
+		}
+		seen[id] = true
+		var t string
+		if json.Unmarshal([]byte(`"`+m[1]+`"`), &t) != nil {
+			t = m[1]
+		}
+		out = append(out, proVid{ID: id, Title: t})
+		if len(out) >= max {
+			break
+		}
+	}
+	return out
+}
