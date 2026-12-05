@@ -179,9 +179,10 @@ func mobileURL() string {
 // ---- the RiftMate app on the phone: the champion select through the relay ----
 
 var (
-	qpStateMu  sync.Mutex
-	qpStateSig string
-	qpStateAt  time.Time
+	qpStateMu    sync.Mutex
+	qpStateSig   string
+	qpLoggedKeys int
+	qpStateAt    time.Time
 )
 
 // qpPublishState: the champion select for the app, on the topic "<topic>-s", only when something changed (the
@@ -218,15 +219,36 @@ func qpPublishState(topic, phase string, force bool) {
 		qpStateMu.Unlock()
 		return
 	}
+	// at most one message every 1.5 s (teammates hovering champions change the state all the time, and the relay
+	// limits how many messages it takes): what changes meanwhile goes in the next one
+	if !force && time.Since(qpStateAt) < 1500*time.Millisecond {
+		qpStateMu.Unlock()
+		return
+	}
 	qpStateSig, qpStateAt = sig, time.Now()
 	qpStateMu.Unlock()
 	st["left"], st["at"] = left, time.Now().UnixMilli()
 	b, _ := json.Marshal(st)
+	t0 := time.Now()
 	req, _ := http.NewRequest("POST", duoBase()+"/"+topic+"-s", strings.NewReader(string(b)))
-	if r, err := qpHTTP.Do(req); err == nil {
-		io.Copy(io.Discard, r.Body)
-		r.Body.Close()
+	r, err := qpHTTP.Do(req)
+	if err != nil {
+		logf("Cua al mòbil: no he pogut enviar la selecció a l'app (%v)", err)
+		return
 	}
+	io.Copy(io.Discard, r.Body)
+	r.Body.Close()
+	if r.StatusCode != 200 {
+		logf("Cua al mòbil: el relé no ha acceptat la selecció (HTTP %d, %d bytes)", r.StatusCode, len(b))
+	} else if n := len(asInts(st["keys"])); n != qpLoggedKeys {
+		qpLoggedKeys = n // once per list, not every message
+		logf("Cua al mòbil: selecció enviada a l'app (%d campions a la llista, %d bytes, %d ms)", n, len(b), time.Since(t0).Milliseconds())
+	}
+}
+
+func asInts(v any) []int {
+	x, _ := v.([]int)
+	return x
 }
 
 // qpRelayLoop: listens to what the phone sends ("<topic>-r": the buttons of the notification, plain "accept" or

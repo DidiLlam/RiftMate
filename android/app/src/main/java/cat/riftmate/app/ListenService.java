@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
-import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.IBinder;
 
@@ -47,11 +46,15 @@ public class ListenService extends Service {
         NotificationChannel svc = new NotificationChannel("svc", "RiftMate escoltant", NotificationManager.IMPORTANCE_MIN);
         svc.setShowBadge(false);
         nm.createNotificationChannel(svc);
-        NotificationChannel ready = new NotificationChannel("ready", "Partida trobada", NotificationManager.IMPORTANCE_HIGH);
+        // the app's own sound (a short chime), not the phone's alarm. A channel's sound can't change once made:
+        // the old channel ("ready", with the alarm) goes away and this one takes its place
+        nm.deleteNotificationChannel("ready");
+        NotificationChannel ready = new NotificationChannel("ready2", "Partida trobada", NotificationManager.IMPORTANCE_HIGH);
         ready.enableVibration(true);
-        ready.setVibrationPattern(new long[]{0, 400, 200, 400, 200, 600});
-        ready.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+        ready.setVibrationPattern(new long[]{0, 300, 150, 300});
+        ready.setSound(android.net.Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.found),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
         nm.createNotificationChannel(ready);
         NotificationChannel turn = new NotificationChannel("turn", "El teu torn", NotificationManager.IMPORTANCE_HIGH);
         turn.enableVibration(true);
@@ -137,11 +140,11 @@ public class ListenService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         switch (kind) {
             case "ready": {
-                Notification n = new Notification.Builder(this, "ready")
+                Notification n = new Notification.Builder(this, "ready2")
                         .setSmallIcon(R.drawable.ic_stat)
                         .setContentTitle("Partida trobada!")
                         .setContentText("Tens uns 10 segons per acceptar-la")
-                        .setCategory(Notification.CATEGORY_ALARM)
+                        .setCategory(Notification.CATEGORY_EVENT)
                         .setContentIntent(open)
                         .setAutoCancel(true)
                         .setTimeoutAfter(20000)

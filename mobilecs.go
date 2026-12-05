@@ -161,6 +161,16 @@ func csState(list string, keys bool) map[string]any {
 		if keys {
 			var ids []int
 			lcuGet(path, &ids)
+			if len(ids) == 0 && list == "ban" { // the client may not give the list yet: any champion can be banned
+				championByKey(1)
+				ddChampMu.Lock()
+				for k := range ddChamps {
+					if n, err := strconv.Atoi(k); err == nil {
+						ids = append(ids, n)
+					}
+				}
+				ddChampMu.Unlock()
+			}
 			res["keys"] = ids
 			if list == "pick" {
 				res["fav"] = favKeys()
