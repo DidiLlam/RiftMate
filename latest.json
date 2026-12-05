@@ -1,7 +1,7 @@
 {
- "version": "3.3.1",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.1.exe",
- "size": 10842112,
- "sha256": "36199153985b67d7ddfbe5d4ffdf854109315ac4f064c145dda60eef400133e1",
- "notes": "- Mòbil: el PC respon per MQTT sempre que està connectat, encara que la pregunta hagi arribat per ntfy\n- Mòbil: en obrir l'app, espera uns segons que connecti MQTT abans de fer servir ntfy\n- Mòbil: a Més es veu per on va la connexió (MQTT o ntfy)"
+ "version": "3.3.2",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.2.exe",
+ "size": 10843136,
+ "sha256": "503bec9e0494b760aa349a7ed1fb991737b05c4d13c0fdd85991e07f222bb726",
+ "notes": "- Mòbil: l'historial de partides amb el mateix format que al PC (KDA, CS/min, objectes, encanteris, insígnies i els 10 jugadors)"
 }
