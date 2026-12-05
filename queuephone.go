@@ -391,6 +391,10 @@ func qpHandle(topic, msg string) {
 	if a == "get" { // the app's other screens: rank, games, reports, guides…
 		w, id, arg := vals.Get("w"), vals.Get("id"), vals.Get("q")
 		logf("App del mòbil: demana %s", w)
+		if w == "playvid" {
+			go mobilePlayVid(topic, id, arg)
+			return
+		}
 		// apart from the relay loop: a slow answer (Riot, the AI) must not stop the next commands, and a panic in
 		// one screen must not close the app
 		go func() {

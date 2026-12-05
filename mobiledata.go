@@ -255,6 +255,17 @@ func mobileData(w, q string) any {
 		}
 		f["live"] = friendsLive()
 		return f
+	case "plays": // your own best plays (the ones over the bar), and the shared ranking if you take part
+		var mine struct {
+			Pending int    `json:"pending"`
+			Plays   []Play `json:"plays"`
+			On      bool   `json:"on"`
+		}
+		json.Unmarshal(localGet("/api/plays"), &mine)
+		for i := range mine.Plays {
+			mine.Plays[i].Champ = ddIDByName(mine.Plays[i].Champ)
+		}
+		return map[string]any{"mine": mine.Plays, "pending": mine.Pending, "on": mine.On, "ranking": json.RawMessage(orJSON(localGet("/api/ranking")))}
 	case "ranking":
 		return json.RawMessage(orJSON(localGet("/api/ranking")))
 	case "study":
@@ -529,4 +540,55 @@ func mobileVids(champ string) map[string][]proVid {
 		}
 	}
 	return vids
+}
+
+// mobilePlayVid: one of your plays, as a light video (540p, what the shared ranking uses), sent to the app over
+// MQTT in pieces; the phone puts them together and plays it. Only over MQTT: ntfy's 250 messages a day can't take it.
+func mobilePlayVid(topic, id, key string) {
+	fail := func(why string) {
+		b, _ := json.Marshal(map[string]any{"t": "vid", "id": id, "error": why})
+		phoneOut(topic, b)
+	}
+	if !mqttUp.Load() {
+		fail("Els vídeos només van per MQTT, i ara l'ordinador no hi està connectat.")
+		return
+	}
+	var file string
+	plMu.Lock()
+	for _, p := range playsReadLocked() {
+		if fmt.Sprintf("%s:%d", p.Stamp, p.N) == key {
+			file = filepath.Join(playsRoot(), p.Stamp, p.File)
+		}
+	}
+	plMu.Unlock()
+	if file == "" {
+		fail("No trobo aquesta jugada a l'ordinador.")
+		return
+	}
+	prev := filepath.Join(filepath.Dir(file), "mobil_"+filepath.Base(file))
+	if _, err := os.Stat(prev); err != nil {
+		if err := rankPreview(file, prev); err != nil {
+			logf("App del mòbil: no he pogut preparar el vídeo de la jugada (%v)", err)
+			fail("No he pogut preparar el vídeo: " + err.Error())
+			return
+		}
+	}
+	data, err := os.ReadFile(prev)
+	if err != nil || len(data) == 0 {
+		fail("No he pogut llegir el vídeo.")
+		return
+	}
+	const piece = 240 << 10
+	n := (len(data) + piece - 1) / piece
+	t0 := time.Now()
+	for i := 0; i < n; i++ {
+		part := data[i*piece : min(len(data), (i+1)*piece)]
+		b, _ := json.Marshal(map[string]any{"t": "vid", "id": id, "i": i, "n": n, "c": base64.StdEncoding.EncodeToString(part)})
+		if err := mqttSend(topic, "s", b); err != nil {
+			logf("App del mòbil: el vídeo s'ha tallat (tros %d de %d: %v)", i+1, n, err)
+			return
+		}
+		time.Sleep(60 * time.Millisecond) // not all at once into a public broker
+	}
+	logf("App del mòbil: vídeo de jugada enviat (%d KB, %d trossos, %.1f s)", len(data)>>10, n, time.Since(t0).Seconds())
 }

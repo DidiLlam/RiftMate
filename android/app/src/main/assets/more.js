@@ -398,11 +398,46 @@ function drawMes(){
   const vtxt = vc ? `${Math.floor(vc / 10000)}.${Math.floor(vc / 100) % 100}.${vc % 100}` : "";
   $("#tMes").innerHTML = `<p class="muted" style="margin:0 0 10px">${vtxt ? `App ${vtxt}` : ""}${up == null ? "" : `${vtxt ? " · " : ""}Connexió amb el PC: ${up ? "🟢 MQTT (xifrada)" : "🟠 ntfy.sh (MQTT no connecta)"}`}</p>` + `<div class="menu"><button onclick="openLore()">📜 Lore dels campions</button><button onclick="openMap()">🗺 Mapa de Runaterra</button><button onclick="openPlays()">🎬 Best plays</button><button onclick="openMeta()">📊 Meta dels Challengers</button><button onclick="openFriends()">👥 Amics</button><button onclick="openStudy()">🧠 Repàs</button></div>`;
 }
+// ---------- Best plays: yours (recorded by the PC) and the shared ranking ----------
 async function openPlays(){
   const el = openPage("Best plays", `<p class="muted">Carregant…</p>`);
-  const render = d => (d.plays || []).slice(0, 40).map(p => `<div class="card"><p><b>${esc(p.t)}</b> · <span class="tier">${p.s}</span><br><small class="muted">${esc(p.n)} · ${esc(nameId(p.c) || p.c)}${p.w ? " · " + esc(p.w) : ""}</small></p>${p.vurl ? `<video controls preload="none" src="${esc(p.vurl)}"></video><p><button onclick="RMb.open('${esc(p.vurl)}')">Compartir / obrir</button></p>` : ""}</div>`).join("") || `<p class="muted">Encara no hi ha jugades al rànquing.</p>`;
-  const c = cached("ranking"); if (c) el.innerHTML = render(c);
-  try { const d = await ask("ranking"); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+  const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const card = (p, mine) => `<div class="card play"><div class="li" style="margin:0">${imgId(p.champ || p.c)}<div class="x"><b>${esc(p.title || p.t || "")}</b>
+      <small>${mine ? `${esc(String(p.date || "").slice(0, 10))} · minut ${fmtT(p.t)}${p.kills ? ` · ${p.kills} kill${p.kills > 1 ? "s" : ""}` : ""}` : `${esc(p.n || "")}${p.w ? " · " + esc(p.w) : ""}`}</small></div><span class="tier">${p.score ?? p.s}</span></div>
+    ${mine && p.why ? `<p class="muted" style="margin:8px 0 0;font-size:.8rem">${esc(p.why)}</p>` : ""}
+    ${mine ? `<div class="pv" id="pv-${esc(p.stamp)}-${p.n}"><button onclick="playVid('${esc(p.stamp)}:${p.n}', this)">▶ Veure la jugada</button></div>` : ""}</div>`;
+  const render = d => {
+    if (d.error) return `<div class="card"><p class="warn">${esc(d.error)}</p></div>`;
+    let h = `<h2 style="margin:4px 0 10px">Les teves</h2>`;
+    h += (d.mine || []).length ? d.mine.slice(0, 30).map(p => card(p, true)).join("") : `<div class="card"><p class="muted">${d.on === false ? "A l'ordinador no està activat enregistrar jugades (pestanya Best plays del PC)." : "Encara no tens cap jugada de 80 o més."}</p></div>`;
+    if (d.pending) h += `<p class="muted">${d.pending} jugada${d.pending > 1 ? "es" : ""} encara esperant la nota de la IA (o per sota de 80).</p>`;
+    const r = d.ranking?.plays || [];
+    if (r.length) h += `<h2 style="margin:18px 0 10px">Rànquing</h2>` + r.slice(0, 20).map(p => card(p, false)).join("");
+    return h;
+  };
+  const c = cached("plays"); if (c) el.innerHTML = render(c);
+  try { const d = await ask("plays"); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+// a play's video: the PC sends it in pieces over MQTT; here they're put together and played
+const vids = {};
+window.onVid = d => {
+  const v = vids[d.id]; if (!v) return;
+  if (d.error) { v.box.innerHTML = `<p class="warn">${esc(d.error)}</p>`; delete vids[d.id]; return; }
+  v.parts[d.i] = d.c; v.got++;
+  v.box.querySelector("small").textContent = `Rebent el vídeo… ${Math.round(100 * v.got / d.n)}%`;
+  if (v.got < d.n) return;
+  const bin = atob(v.parts.join("")), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u8], {type: "video/mp4"}));
+  v.box.innerHTML = `<video src="${url}" controls autoplay playsinline style="width:100%;border-radius:10px;background:#000"></video>`;
+  clearTimeout(v.timer); delete vids[d.id];
+};
+function playVid(key, btn){
+  if (window.RM?.relayUp && !RM.relayUp()) { btn.parentNode.innerHTML = `<p class="warn">Els vídeos només arriben per MQTT, i ara el mòbil no hi està connectat.</p>`; return; }
+  const box = btn.parentNode, id = "v" + Date.now().toString(36);
+  box.innerHTML = `<small class="muted">L'ordinador prepara el vídeo…</small>`;
+  vids[id] = {box, parts: [], got: 0, timer: setTimeout(() => { if (vids[id]) { box.innerHTML = `<p class="warn">El vídeo no ha arribat. Torna-ho a provar.</p>`; delete vids[id]; } }, 120000)};
+  send({a: "get", w: "playvid", q: key, id});
 }
 async function openMeta(pos){
   pos = pos || localStorage.getItem("metaPos") || "MIDDLE"; localStorage.setItem("metaPos", pos);
