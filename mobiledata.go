@@ -134,6 +134,25 @@ func mobileData(w, q string) any {
 			pos = "MIDDLE"
 		}
 		return json.RawMessage(localGet("/api/meta?pos=" + pos))
+	case "matches": // the history as on the PC (every queue, a scoreboard each), and the LP of each Solo/Duo game
+		start, _ := strconv.Atoi(q)
+		raw, err := matchesJSON(start, 10)
+		if err != nil {
+			return map[string]any{"error": err.Error()}
+		}
+		lp, rep := map[string]any{}, map[string]any{}
+		for _, r := range mobileReports(200) {
+			mp, _ := r["map"].(map[string]any)
+			id, _ := mp["match_id"].(string)
+			if id == "" {
+				continue
+			}
+			rep[id] = r["date"]
+			if l, ok := r["lp"].(map[string]any); ok {
+				lp[id] = l["delta"]
+			}
+		}
+		return map[string]any{"m": json.RawMessage(raw), "lp": lp, "rep": rep}
 	case "hist":
 		out := []map[string]any{}
 		for _, r := range mobileReports(80) {
