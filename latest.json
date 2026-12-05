@@ -1,7 +1,7 @@
 {
- "version": "3.3.4",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.4.exe",
- "size": 10846208,
- "sha256": "e7c4d35f8764a11557ec9f3932dbd3797079bc3125ed58d5a0883ffddcd5c019",
- "notes": "- Gràfica de LP: cada partida porta els seus LP (abans dues partides seguides es podien intercanviar els LP: una derrota sortia pujant)"
+ "version": "3.3.5",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.5.exe",
+ "size": 10848768,
+ "sha256": "07275150b425f8c03959cf3d752bd8b4c88f3d427d83a707f64b4e4f836262d3",
+ "notes": "- Mòbil: a Guies hi surten tots els campions (amb cercador); la guia d'un campió nou la fa l'ordinador en aquell moment\n- Mòbil: Esmeralda en lloc de Maragda"
 }
