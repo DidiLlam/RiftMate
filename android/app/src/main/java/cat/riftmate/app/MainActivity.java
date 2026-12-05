@@ -47,6 +47,14 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         ListenService.start(this);
+        Link.page = plain -> js("window.rmRelay&&rmRelay(" + org.json.JSONObject.quote(plain) + ")");
+        Link.ensure(this);
+    }
+
+    @Override
+    protected void onDestroy() {
+        Link.page = null;
+        super.onDestroy();
     }
 
     @Override
@@ -102,6 +110,13 @@ public class MainActivity extends Activity {
             Relay.prefs(MainActivity.this).edit().putString("topic", t.trim()).putBoolean("on", true).apply();
             ListenService.start(MainActivity.this);
         }
+
+        /** to the computer over MQTT; false when the link is down (the page uses ntfy then) */
+        @JavascriptInterface
+        public boolean relaySend(String plain) { return plain != null && Link.send(plain); }
+
+        @JavascriptInterface
+        public boolean relayUp() { return Link.up(); }
 
         @JavascriptInterface
         public boolean listening() { return Relay.on(MainActivity.this); }

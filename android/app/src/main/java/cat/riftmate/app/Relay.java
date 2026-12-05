@@ -24,11 +24,11 @@ final class Relay {
         return prefs(c).getBoolean("on", true) && !topic(c).isEmpty();
     }
 
-    /** Sends a message to the computer ("<topic>-r"), in the background. */
+    /** Sends a message to the computer: over MQTT when the link is up, else ntfy ("<topic>-r"); in the background. */
     static void send(final Context c, final String body) {
         final String t = topic(c);
         if (t.isEmpty()) return;
-        new Thread(() -> post(BASE + "/" + t + "-r", body)).start();
+        new Thread(() -> { if (!Link.send(body)) post(BASE + "/" + t + "-r", body); }).start();
     }
 
     static boolean post(String url, String body) {

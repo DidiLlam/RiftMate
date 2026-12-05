@@ -58,6 +58,20 @@ var qpHTTP = &http.Client{Timeout: 10 * time.Second}
 
 // qpNotify: a notification on the phone. Header values must be plain ASCII; the text goes in the body.
 func qpNotify(topic, title, body string, prio int, actions string, kind ...string) error {
+	k := ""
+	if len(kind) > 0 {
+		k = kind[0]
+	}
+	// over MQTT first (encrypted, no daily limit); ntfy too for what can't be missed (the game found, your turn,
+	// the test) or when the phone isn't on MQTT: the app shows each one once
+	viaMQTT := false
+	if mqttUp.Load() {
+		b, _ := json.Marshal(map[string]any{"kind": k, "title": title, "message": body})
+		viaMQTT = mqttSend(topic, "n", b) == nil
+	}
+	if viaMQTT && phoneVia() == "mqtt" && k != "ready" && k != "turn" && k != "" {
+		return nil
+	}
 	req, _ := http.NewRequest("POST", duoBase()+"/"+topic, strings.NewReader(body))
 	req.Header.Set("Title", title)
 	req.Header.Set("Priority", fmt.Sprint(prio))
@@ -71,11 +85,14 @@ func qpNotify(topic, title, body string, prio int, actions string, kind ...strin
 	}
 	r, err := qpHTTP.Do(req)
 	if err != nil {
+		if viaMQTT {
+			return nil // it went over MQTT
+		}
 		return err
 	}
 	io.Copy(io.Discard, r.Body)
 	r.Body.Close()
-	if r.StatusCode != 200 {
+	if r.StatusCode != 200 && !viaMQTT {
 		return &httpErr{r.StatusCode}
 	}
 	return nil
@@ -250,17 +267,13 @@ func qpPublishState(topic, phase string, force bool) {
 	st["left"], st["at"] = left, time.Now().UnixMilli()
 	b, _ := json.Marshal(st)
 	t0 := time.Now()
-	req, _ := http.NewRequest("POST", duoBase()+"/"+topic+"-s", strings.NewReader(string(b)))
-	r, err := qpHTTP.Do(req)
-	if err != nil {
-		logf("Cua al mòbil: no he pogut enviar la selecció a l'app (%v)", err)
+	if err := phoneOut(topic, b); err != nil {
+		if !strings.Contains(err.Error(), "429") {
+			logf("Cua al mòbil: no he pogut enviar la selecció a l'app (%v)", err)
+		}
 		return
 	}
-	io.Copy(io.Discard, r.Body)
-	r.Body.Close()
-	if r.StatusCode != 200 {
-		relayRefused(r.StatusCode, "la selecció")
-	} else if n := len(asInts(st["keys"])); n != qpLoggedKeys {
+	if n := len(asInts(st["keys"])); n != qpLoggedKeys {
 		qpLoggedKeys = n // once per list, not every message
 		logf("Cua al mòbil: selecció enviada a l'app (%d campions a la llista, %d bytes, %d ms)", n, len(b), time.Since(t0).Milliseconds())
 	}
@@ -344,6 +357,7 @@ func qpRelayLoop() {
 			if qpLoad().Topic != c.Topic || !qpLoad().On {
 				break
 			}
+			qpLastVia.Store("ntfy")
 			qpHandle(c.Topic, strings.TrimSpace(m.Message))
 		}
 		close(done)
@@ -413,11 +427,7 @@ func qpHandle(topic, msg string) {
 	res["t"], res["a"] = "res", a
 	b, _ := json.Marshal(res)
 	if len(b) < 3500 {
-		req, _ := http.NewRequest("POST", duoBase()+"/"+topic+"-s", strings.NewReader(string(b)))
-		if r, err := qpHTTP.Do(req); err == nil {
-			io.Copy(io.Discard, r.Body)
-			r.Body.Close()
-		}
+		phoneOut(topic, b)
 	}
 	time.Sleep(400 * time.Millisecond)
 	var phase string

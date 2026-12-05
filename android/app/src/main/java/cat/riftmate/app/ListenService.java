@@ -75,6 +75,7 @@ public class ListenService extends Service {
                 .build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID_SVC, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING);
         else startForeground(ID_SVC, n);
+        Link.ensure(this);
         if (!running) {
             running = true;
             worker = new Thread(this::loop);
@@ -137,34 +138,55 @@ public class ListenService extends Service {
             String t = tags.optString(i);
             if (t.startsWith("rm-")) kind = t.substring(3);
         }
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        PendingIntent open = PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
+        show(this, kind, m.optString("title", ""), m.optString("message", ""));
+    }
+
+    // the same notification can come twice (over MQTT and over ntfy): shown once
+    private static final java.util.Map<String, Long> seen = new java.util.HashMap<>();
+
+    private static synchronized boolean fresh(String key, long windowMs) {
+        long now = System.currentTimeMillis();
+        Long at = seen.get(key);
+        if (at != null && now - at < windowMs) return false;
+        seen.put(key, now);
+        if (seen.size() > 50) seen.clear();
+        return true;
+    }
+
+    /** a notification from the computer: kind "ready" (a game found), "turn", "ok" (accepted), "friend" */
+    static void show(Context c, String kind, String title, String message) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        PendingIntent open = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         switch (kind) {
             case "ready": {
-                Notification n = new Notification.Builder(this, "ready2")
+                if (!fresh("ready", 30000)) return;
+                Notification n = new Notification.Builder(c, "ready2")
                         .setSmallIcon(R.drawable.ic_stat)
                         .setContentTitle("Partida trobada!")
                         .setContentText("Tens uns 10 segons per acceptar-la")
                         .setCategory(Notification.CATEGORY_EVENT)
                         .setContentIntent(open)
                         .setAutoCancel(true)
+                        .setOnlyAlertOnce(true)
                         .setTimeoutAfter(20000)
-                        .addAction(new Notification.Action.Builder(null, "Acceptar", PendingIntent.getActivity(this, 7,
-                                new Intent(this, MainActivity.class).putExtra("answer", "accept").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        .addAction(new Notification.Action.Builder(null, "Acceptar", PendingIntent.getActivity(c, 7,
+                                new Intent(c, MainActivity.class).putExtra("answer", "accept").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build())
-                        .addAction(new Notification.Action.Builder(null, "Rebutjar", ActionReceiver.pending(this, "decline")).build())
+                        .addAction(new Notification.Action.Builder(null, "Rebutjar", ActionReceiver.pending(c, "decline")).build())
                         .build();
                 nm.notify(ID_READY, n);
                 break;
             }
             case "turn": {
+                if (!fresh("turn" + title, 20000)) return;
                 nm.cancel(ID_READY);
-                Notification n = new Notification.Builder(this, "turn")
+                Notification n = new Notification.Builder(c, "turn")
                         .setSmallIcon(R.drawable.ic_stat)
-                        .setContentTitle(m.optString("title", "Et toca"))
-                        .setContentText(m.optString("message", "") + " Toca per obrir.")
+                        .setContentTitle(title.isEmpty() ? "Et toca" : title)
+                        .setContentText(message + " Toca per obrir.")
                         .setContentIntent(open)
                         .setAutoCancel(true)
+                        .setOnlyAlertOnce(true)
                         .setTimeoutAfter(40000)
                         .build();
                 nm.notify(ID_TURN, n);
@@ -174,10 +196,11 @@ public class ListenService extends Service {
                 nm.cancel(ID_READY);
                 break;
             case "friend": { // a friend finished a game
-                Notification n = new Notification.Builder(this, "friends")
+                if (!fresh("friend" + title + message, 600000)) return;
+                Notification n = new Notification.Builder(c, "friends")
                         .setSmallIcon(R.drawable.ic_stat)
-                        .setContentTitle(m.optString("title", "RiftMate"))
-                        .setContentText(m.optString("message", ""))
+                        .setContentTitle(title.isEmpty() ? "RiftMate" : title)
+                        .setContentText(message)
                         .setContentIntent(open)
                         .setAutoCancel(true)
                         .build();

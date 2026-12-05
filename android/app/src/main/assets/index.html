@@ -86,8 +86,25 @@ const cName = k => champs[k]?.n || ("#" + k);
 const pic = k => champs[k]?.v ? `https://ddragon.leagueoflegends.com/cdn/${champs[k].v}/img/champion/${champs[k].id}.png` : `champs/${k}.webp`;
 const img = (k, cls) => k > 0 && champs[k] ? `<img class="${cls || ""}" src="${pic(k)}" alt="">` : `<i></i>`;
 
-function send(o){ if (o?.a !== "state") RMb.vibrate(); return fetch(`${BASE}/${topic}-r`, {method: "POST", body: typeof o === "string" ? o : JSON.stringify(o)}).catch(() => { msg = "No hi ha connexió."; draw(); }); }
+function send(o){ if (o?.a !== "state") RMb.vibrate(); const body = typeof o === "string" ? o : JSON.stringify(o);
+  // MQTT first (encrypted, no daily limit); ntfy.sh when the link is down
+  try { if (window.RM?.relaySend && RM.relaySend(body)) return Promise.resolve(); } catch (e) {}
+  return fetch(`${BASE}/${topic}-r`, {method: "POST", body}).catch(() => { msg = "No hi ha connexió."; draw(); }); }
 
+// a message from the computer (over ntfy or MQTT): the champion select, answers, data for the other screens
+function gotMsg(text, att){
+  let d; try { d = JSON.parse(text); } catch (e) { return; }
+  if (d.t === "link") { linkUp = d.up; if (d.up) send({a: "state"}); return; }
+  lastSeen = Date.now();
+  if (d.t === "data") { window.onData && onData(d, att); return; }
+  if (d.t === "res") {
+    msg = d.ok ? "Fet." : d.why === "no_data" ? "No tinc partides de Challengers d'aquest campió." : (d.runes === false && d.runes_why === "full") ? "El client no té cap pàgina de runes lliure: esborra'n una." : "No s'ha pogut: " + (d.why || "?");
+    if (d.a === "challenger" && d.ok) msg = d.runes ? "Runes dels Challengers posades." : msg;
+  } else if (d.at && (!csAt || d.at >= csAt)) { cs = d; csAt = d.at; if (cs.phase !== "ChampSelect") { sel = 0; selType = ""; } }
+  draw();
+}
+let linkUp = false;
+window.rmRelay = text => gotMsg(text);
 // what the computer says ("<topic>-s"): the champion select, and the answers to what you did
 function listen(){
   if (es) es.close();
@@ -96,15 +113,7 @@ function listen(){
   es.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (m.event && m.event !== "message") return;
-    let d; try { d = JSON.parse(m.message); } catch (e) { return; }
-    lastSeen = Date.now();
-    if (d.t === "ack") { window.onAck && onAck(d); return; }
-    if (d.t === "data") { window.onData && onData(d, m.attachment); return; }
-    if (d.t === "res") {
-      msg = d.ok ? "Fet." : d.why === "no_data" ? "No tinc partides de Challengers d'aquest campió." : (d.runes === false && d.runes_why === "full") ? "El client no té cap pàgina de runes lliure: esborra'n una." : "No s'ha pogut: " + (d.why || "?");
-      if (d.a === "challenger" && d.ok) msg = d.runes ? "Runes dels Challengers posades." : msg;
-    } else if (d.at && (!csAt || d.at >= csAt)) { cs = d; csAt = d.at; if (cs.phase !== "ChampSelect") { sel = 0; selType = ""; } }
-    draw();
+    gotMsg(m.message, m.attachment);
   };
   es.onerror = () => { $("#st").textContent = "reconnectant…"; };
   es.onopen = () => { $("#st").textContent = ""; };

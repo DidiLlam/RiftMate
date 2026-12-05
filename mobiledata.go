@@ -226,6 +226,13 @@ func qpSendData(topic, w, id string, v any) {
 		n = 1
 	}
 	t0 := time.Now()
+	if phoneVia() == "mqtt" { // MQTT takes it in one message
+		msg, _ := json.Marshal(map[string]any{"t": "data", "w": w, "id": id, "z": 1, "i": 0, "n": 1, "c": enc})
+		if mqttSend(topic, "s", msg) == nil {
+			logf("App del mòbil: %s enviat per MQTT (%d KB, %d ms)", w, len(body)/1024, time.Since(t0).Milliseconds())
+			return
+		}
+	}
 	for i := 0; i < n; i++ {
 		part := enc[i*piece : min(len(enc), (i+1)*piece)]
 		msg, _ := json.Marshal(map[string]any{"t": "data", "w": w, "id": id, "z": 1, "i": i, "n": n, "c": part})
