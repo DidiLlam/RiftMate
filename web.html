@@ -302,10 +302,10 @@ window.onData = async (d, att) => {
     data = d.d;
     if (data === undefined && att?.url) { try { data = await getJSON(att.url); } catch (e) { delete pending[d.id]; clearTimeout(p.timer); noPC = NO_FILE; return p.rej(new Error("file")); } }
   }
-  delete pending[d.id]; clearTimeout(p.timer); p.res(data);
+  delete pending[d.id]; clearTimeout(p.timer); saveKeys(data); p.res(data);
 };
 // ask the computer; what it said last time is kept (cache key w|q)
-function ask(w, q = ""){
+function askPC(w, q = ""){
   return new Promise((res, rej) => {
     if (!topic) { noPC = NO_PAIR; return rej(new Error("unpaired")); }
     const id = Date.now().toString(36) + (++reqN);
@@ -314,6 +314,136 @@ function ask(w, q = ""){
     send({a: "get", w, q, id});
   });
 }
+// ---------- Without the computer: the app asks Riot and Gemini itself ----------
+// The PC sends its keys (end-to-end encrypted) with your rank and games; when the PC doesn't answer, the screens
+// that can come from Riot directly (rank, games, a game's scoreboard, guides) do. The LP of each game and the
+// reports still need the PC: what it sent last is shown.
+function saveKeys(d){ try { if (d?.keys?.riot || d?.keys?.ai) localStorage.setItem("keys", JSON.stringify(d.keys)); } catch (e) {} }
+const KEYS = () => { try { return JSON.parse(localStorage.getItem("keys") || "null"); } catch (e) { return null; } };
+let pcOffAt = 0; // when the PC last didn't answer (then the app goes straight to Riot, without waiting)
+const pcOff = () => Date.now() - pcOffAt < 180000;
+function ask(w, q = ""){
+  const k = KEYS(), dir = DIRECT[w];
+  if (!dir || !(k?.riot || (w === "guide" && k?.ai))) return askPC(w, q);
+  return new Promise((res, rej) => {
+    let done = false, directFailed = false, pcFailed = false;
+    const fin = v => { if (!done) { done = true; res(v); } };
+    const pc = askPC(w, q);
+    pc.then(v => { pcOffAt = 0; fin(v); }, e => { pcFailed = true; if (directFailed && !done) rej(e); });
+    setTimeout(() => {
+      if (done) return;
+      dir(q).then(v => { pcOffAt = Date.now(); try { localStorage.setItem("c:" + w + "|" + q, JSON.stringify(v)); } catch (e) {} fin(v); },
+        e => { directFailed = true; if (pcFailed && !done) { noPC = NO_DIRECT(e); rej(e); } });
+    }, pcOff() ? 0 : 5000);
+  });
+}
+const NO_DIRECT = e => `<p class="warn">Ni l'ordinador respon ni he pogut demanar-ho a Riot directament (${esc(e?.message || "error")}). Si la clau de Riot és de desenvolupament, caduca cada 24 h: renova-la al PC.</p>`;
+const memo = (k, v) => { try { if (v !== undefined) { localStorage.setItem(k, JSON.stringify(v)); return v; } return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+function riot(host, path){
+  const k = KEYS(); if (!k?.riot) return Promise.reject(new Error("sense clau de Riot"));
+  return getJSON(`https://${host}.api.riotgames.com${path}${path.includes("?") ? "&" : "?"}api_key=${encodeURIComponent(k.riot)}`).catch(() => { throw new Error("Riot no respon o la clau ha caducat"); });
+}
+async function myPuuid(){
+  const k = KEYS(); if (k.puuid) return k.puuid;
+  const c = memo("puuid:" + k.riot_id); if (c) return c;
+  const [n, t] = String(k.riot_id || "").split("#"); if (!n || !t) throw new Error("no sé el teu Riot ID");
+  const a = await riot(k.region || "europe", `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(n)}/${encodeURIComponent(t)}`);
+  return memo("puuid:" + k.riot_id, a.puuid);
+}
+async function dRank(){
+  const k = KEYS(), list = await riot(k.plat || "euw1", `/lol/league/v4/entries/by-puuid/${await myPuuid()}`);
+  const queues = ["RANKED_SOLO_5x5", "RANKED_FLEX_SR"].map(q => list.find(e => e.queueType === q)).filter(Boolean).map(e => {
+    const g = e.wins + e.losses; return {queue: e.queueType, tier: e.tier, rank: e.rank, lp: e.leaguePoints, wins: e.wins, losses: e.losses, wr: g ? Math.round(100 * e.wins / g) : 0}; });
+  return {riot_id: k.riot_id, queues};
+}
+async function dHome(){
+  const c = cached("home") || {games: [], lp: []};
+  return {...c, rank: await dRank(), today: new Date().toISOString().slice(0, 10), direct: true};
+}
+const QUEUE_TXT = {420: "Solo/Duo", 440: "Flexible", 400: "Normal", 430: "Normal", 490: "Ràpida", 450: "ARAM", 1700: "Arena", 1900: "URF", 900: "URF", 0: "Personalitzada"};
+const SPELL_ID = {4: "Flash", 14: "Ignite", 7: "Heal", 12: "Teleport", 3: "Exhaust", 21: "Barrier", 6: "Ghost", 1: "Cleanse", 11: "Smite"};
+// the scoreboard and the app's score, as the PC makes them (board.go)
+function makeBoard(m, puuid, ranks){
+  idx(); const inf = m.info, mins = Math.max(1, inf.gameDuration / 60), teamIdx = {};
+  const champId = key => { const c = champs[String(key)]; return c ? c.id : ""; };
+  const teams = inf.teams.map((t, i) => { teamIdx[t.teamId] = i; const o = t.objectives || {};
+    return {id: t.teamId, win: t.win, k: 0, d: 0, a: 0, gold: 0, dmg: 0, towers: o.tower?.kills || 0, inhibs: o.inhibitor?.kills || 0, dragons: o.dragon?.kills || 0,
+      barons: o.baron?.kills || 0, heralds: o.riftHerald?.kills || 0, grubs: o.horde?.kills || 0, atakhan: o.atakhan?.kills || 0, bans: (t.bans || []).filter(b => b.championId > 0).map(b => champId(b.championId)).filter(Boolean)}; });
+  const players = inf.participants.map(p => {
+    const t = teams[teamIdx[p.teamId]]; if (t) { t.k += p.kills; t.d += p.deaths; t.a += p.assists; t.gold += p.goldEarned; t.dmg += p.totalDamageDealtToChampions; }
+    const r = ranks?.[p.puuid];
+    return {name: p.riotIdGameName || p.summonerName, tag: p.riotIdTagline, champ: p.championName, level: p.champLevel, spells: [SPELL_ID[p.summoner1Id] || "", SPELL_ID[p.summoner2Id] || ""],
+      keystone: p.perks?.styles?.[0]?.selections?.[0]?.perk || 0, sub: p.perks?.styles?.[1]?.style || 0,
+      items: [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5, p.item6], k: p.kills, d: p.deaths, a: p.assists, cs: p.totalMinionsKilled + p.neutralMinionsKilled,
+      kp: p.challenges?.killParticipation || 0, dmg: p.totalDamageDealtToChampions, gold: p.goldEarned, vision: p.visionScore, team: p.teamId, pos: p.teamPosition,
+      me: p.puuid === puuid, fb: p.firstBloodKill, multi: p.largestMultiKill, remake: p.gameEndedInEarlySurrender, tier: r?.tier, rank: r?.rank};
+  });
+  for (const p of players) {
+    const kda = Math.min(10, (p.k + p.a) / Math.max(1, p.d)), share = p.dmg / Math.max(1, teams[teamIdx[p.team]]?.dmg || 1);
+    let per = p.cs / mins / 10; if (String(p.pos).toUpperCase() === "UTILITY") per = p.vision / mins / 2.5;
+    p.score = Math.round((kda * 0.35 + p.kp * 3 + share * 6 + Math.min(1.2, per) * 1.5 - p.d / mins * 2 + (teams[teamIdx[p.team]]?.win ? 0.5 : 0)) * 100) / 100;
+  }
+  let mvp = false, ace = false;
+  players.map((p, i) => i).sort((a, b) => players[b].score - players[a].score).forEach((i, place) => {
+    const p = players[i], win = teams[teamIdx[p.team]]?.win; p.place = place + 1;
+    if (win && !mvp) { p.badge = "MVP"; mvp = true; } else if (!win && !ace) { p.badge = "ACE"; ace = true; }
+  });
+  return {minutes: mins, teams, players};
+}
+// a game, read once and kept (a finished game never changes); only the last ones are kept
+async function matchOf(id){
+  let m = memo("mt:" + id); if (m) return m;
+  const k = KEYS(); m = await riot(k.region || "europe", `/lol/match/v5/matches/${id}`);
+  const slim = {info: {gameDuration: m.info.gameDuration, gameEndTimestamp: m.info.gameEndTimestamp, queueId: m.info.queueId, teams: m.info.teams, participants: m.info.participants.map(p => {
+    const {challenges, perks, ...rest} = p; return {...Object.fromEntries(Object.entries(rest).filter(([x, v]) => typeof v !== "object")), challenges: {killParticipation: challenges?.killParticipation}, perks: {styles: (perks?.styles || []).map(s => ({style: s.style, selections: (s.selections || []).slice(0, 1).map(x => ({perk: x.perk}))}))}}; })}};
+  const keep = memo("mt:index") || []; keep.unshift(id); for (const old of keep.splice(80)) localStorage.removeItem("mt:" + old); memo("mt:index", keep);
+  try { memo("mt:" + id, slim); } catch (e) {}
+  return slim;
+}
+async function dMatches(q){
+  const k = KEYS(), puuid = await myPuuid(), start = +q || 0;
+  const ids = await riot(k.region || "europe", `/lol/match/v5/matches/by-puuid/${puuid}/ids?start=${start}&count=10`);
+  const ms = await Promise.all(ids.map(async id => { try { const m = await matchOf(id); return {id, queue: m.info.queueId, queue_txt: QUEUE_TXT[m.info.queueId] || "Partida", end: Math.round(m.info.gameEndTimestamp / 1000), duration: m.info.gameDuration, board: makeBoard(m, puuid)}; } catch (e) { return null; } }));
+  const c = cached("matches", "0") || {};
+  const out = {m: {matches: ms.filter(Boolean)}, lp: c.lp || {}, rep: c.rep || {}, ver: c.ver || ddv, direct: true};
+  if (!start) { out.series = c.series || []; try { out.rank = await dRank(); } catch (e) { out.rank = c.rank; } }
+  return out;
+}
+async function dBoard(id){
+  const k = KEYS(), puuid = await myPuuid(), m = await matchOf(id), ranks = {};
+  await Promise.all(m.info.participants.map(async p => { try { const l = await riot(k.plat || "euw1", `/lol/league/v4/entries/by-puuid/${p.puuid}`); const e = l.find(x => x.queueType === "RANKED_SOLO_5x5"); if (e) ranks[p.puuid] = e; } catch (e) {} }));
+  return {board: makeBoard(m, puuid, ranks)};
+}
+// a champion's guide made by the AI on the phone (the same instructions as the PC's)
+async function dGuide(id){
+  const c = cached("guide", id); if (c?.ai && !c.ai.error) return c;
+  const k = KEYS(); if (!k?.ai) throw new Error("sense clau de Gemini");
+  const d = await getJSON(`https://ddragon.leagueoflegends.com/cdn/${ddv || ver}/data/es_ES/champion/${id}.json`), ch = Object.values(d.data)[0];
+  const strip = t => String(t || "").replace(/<[^>]+>/g, "");
+  const kit = `${ch.name}. Pasiva ${ch.passive.name}: ${strip(ch.passive.description)}\n` + ch.spells.slice(0, 4).map((s, i) => `${"QWER"[i]} ${s.name} (CD ${s.cooldownBurn}, alcance ${s.rangeBurn}): ${strip(s.tooltip).slice(0, 400)}`).join("\n");
+  const sys = `Ets un entrenador de League of Legends de nivell Challenger. Escrius en català, curt i concret, per a un jugador de Platí que vol aprendre un campió.
+Fes servir NOMÉS les habilitats que et passo (són les del pedaç actual): no t'inventis efectes.
+Respon un JSON: {"role": una frase (posició habitual i estil), "tips": 4 o 5 frases (com fer servir cada habilitat i l'error típic), "spikes": una frase (quan és fort), "combos": 3 o 4 combos de més fàcil a més difícil, cadascun {"n": nom curt, "l": 1 fàcil|2 mitjà|3 difícil, "s": les tecles en ordre, "how": una frase}, "practice": una frase de què practicar a l'eina de pràctica}.
+A "s" només pots fer servir: "Q","W","E","R" (habilitats), "Q2","Q3","E2","R2" (segona o tercera activació), "AA" (cop bàsic), "F" (Flash). Només combos que el kit permet de veritat i que els jugadors fan servir.`;
+  const g = await gemini(sys, `Campió: ${ch.name} (pedaç ${ddv || ver})\nHabilitats:\n${kit}`);
+  const old = cached("guide", id) || {};
+  return {...old, ai: g, direct: true};
+}
+async function gemini(sys, user){
+  const k = KEYS(), models = [k.model, "gemini-2.5-flash", "gemini-flash-latest"].filter((x, i, a) => x && a.indexOf(x) === i);
+  let last;
+  for (const model of models) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(k.ai)}`, {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({systemInstruction: {parts: [{text: sys}]}, contents: [{role: "user", parts: [{text: user}]}], generationConfig: {maxOutputTokens: 8192, temperature: 0.4, responseMimeType: "application/json"}})});
+      if (!r.ok) { last = new Error("la IA ha dit " + r.status); continue; }
+      const j = await r.json(), txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+      return JSON.parse(txt.replace(/^```json|```$/g, "").trim());
+    } catch (e) { last = e; }
+  }
+  throw last || new Error("la IA no respon");
+}
+const DIRECT = {home: dHome, matches: dMatches, board: dBoard, guide: dGuide};
 const cached = (w, q = "") => { try { return JSON.parse(localStorage.getItem("c:" + w + "|" + q) || "null"); } catch (e) { return null; } };
 // why it didn't work, as precisely as the app can tell
 const NO_ACK = `<p class="warn">L'ordinador no ha respost. O RiftMate no està obert al PC, o el relé gratuït (ntfy.sh) ja no accepta més missatges del PC avui (en deixa 250 al dia): llavors torna a funcionar quan es renova el límit.</p>`;
@@ -382,7 +512,7 @@ const absTxt = a => { if (a >= 2800) return `Mestre+ · ${Math.round(a - 2800)} 
 function drawRang(){
   showData($("#tRang"), "home", "", d => {
     const qs = d.rank?.queues || [], solo = qs.find(q => q.queue === "RANKED_SOLO_5x5");
-    let h = "";
+    let h = d.direct ? `<p class="muted" style="font-size:.78rem">🔌 L'ordinador no respon: el rang és directe de Riot; la resta, el que va enviar l'últim cop.</p>` : "";
     if (d.rank?.error) h += `<div class="card"><p class="warn">${d.rank.error === "no_key" ? "A l'ordinador falta la clau de Riot." : esc(d.rank.error)}</p></div>`;
     for (const q of qs) h += `<div class="card">${emblem(q.tier, "embr")}<p class="muted">${q.queue === "RANKED_SOLO_5x5" ? "Solo/Duo" : "Flex"}</p><div class="big2 tier">${TIER_CA[q.tier] || q.tier} ${TIERS.indexOf(q.tier) >= 7 ? "" : (DIV[q.rank] || "")} · ${q.lp} LP</div><p>${q.wins}V – ${q.losses}D · ${q.wr}%</p></div>`;
     // today and the LP of your last Solo/Duo games (the account you play with)
@@ -573,7 +703,7 @@ function drawPartides(){
   showData($("#tPartides"), "matches", "0", d => {
     if (d.error) return `<div class="card"><p class="warn">${d.error === "no_key" ? "A l'ordinador falta la clau de Riot." : esc(d.error)}</p></div>`;
     mhTake(d, false); setTimeout(fillRunes, 0);
-    return mhTop + (mhList.map(mhCard).join("") || `<div class="card"><p class="muted">Encara no hi ha partides.</p></div>`) + (mhMoreOk ? `<button style="width:100%" onclick="mhMore(this)">Més partides</button>` : "");
+    return (d.direct ? `<p class="muted" style="font-size:.78rem">🔌 L'ordinador no respon: dades directes de Riot. Els LP de cada partida i els informes arriben quan el PC torni a estar encès.</p>` : "") + mhTop + (mhList.map(mhCard).join("") || `<div class="card"><p class="muted">Encara no hi ha partides.</p></div>`) + (mhMoreOk ? `<button style="width:100%" onclick="mhMore(this)">Més partides</button>` : "");
   });
 }
 async function mhMore(btn){
