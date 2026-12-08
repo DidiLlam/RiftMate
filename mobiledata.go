@@ -153,7 +153,7 @@ func mobileData(w, q string) any {
 		if !json.Valid(rk) {
 			rk = []byte("null")
 		}
-		return map[string]any{"rank": json.RawMessage(rk), "games": games, "lp": lp, "today": time.Now().Format("2006-01-02")}
+		return map[string]any{"rank": json.RawMessage(rk), "games": games, "lp": lp, "today": time.Now().Format("2006-01-02"), "keys": mobileKeys()}
 	case "meta": // the top of your server, by position (the PC reads it; the phone only shows it)
 		pos := q
 		if pos == "" {
@@ -178,7 +178,7 @@ func mobileData(w, q string) any {
 				lp[id] = l["delta"]
 			}
 		}
-		out := map[string]any{"m": json.RawMessage(raw), "lp": lp, "rep": rep, "ver": dataDragonVersion()}
+		out := map[string]any{"m": json.RawMessage(raw), "lp": lp, "rep": rep, "ver": dataDragonVersion(), "keys": mobileKeys()}
 		if start == 0 { // the top of the page: your rank and the LP of your last Solo/Duo games (the chart)
 			series := []map[string]any{}
 			for _, r := range mobileReports(200) {
@@ -624,4 +624,19 @@ func mobilePlayVid(topic, id, key, miss string) {
 		what = "trossos que faltaven del vídeo reenviats"
 	}
 	logf("App del mòbil: %s (%d KB, %d de %d trossos, %.1f s)", what, len(data)>>10, len(want), n, time.Since(t0).Seconds())
+}
+
+// mobileKeys: what the app needs to work with the computer off (it asks Riot and the AI itself): your Riot and
+// Gemini keys and your Riot ID. They travel end-to-end encrypted, only to your own paired phone.
+func mobileKeys() map[string]any {
+	c := loadConfig()
+	id := viewID()
+	gemMu.Lock()
+	model := gemModel
+	gemMu.Unlock()
+	if model == "" {
+		model = c.AIModel
+	}
+	return map[string]any{"riot": c.RiotKey, "ai": c.AIKey, "model": model, "riot_id": id, "puuid": c.PUUIDs[id],
+		"plat": platformHost(c), "region": c.Region}
 }
