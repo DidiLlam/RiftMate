@@ -1,7 +1,7 @@
 {
- "version": "3.4.1",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.4.1.exe",
- "size": 10878464,
- "sha256": "7906ead884897ebc850aed8aa35a7a921f97fde516ef718b0267a93a0b8c86bd",
- "notes": "- Best plays: camp per a la clau de Google del Drive (les claus de Gemini no poden llegir el Drive)"
+ "version": "3.4.2",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.4.2.exe",
+ "size": 10880512,
+ "sha256": "74ab22d48526ff50afeec26d2faf7a85575eec4d50f744327b9fe583cca454ef",
+ "notes": "- Mòbil: el PC passa les claus de Riot i Gemini a l'app (xifrades), perquè pugui funcionar amb l'ordinador apagat"
 }
