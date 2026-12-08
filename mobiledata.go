@@ -19,6 +19,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -546,7 +547,7 @@ func mobileVids(champ string) map[string][]proVid {
 // MQTT in pieces; the phone puts them together and plays it. Only over MQTT: ntfy's 250 messages a day can't take it.
 func mobilePlayVid(topic, id, key, miss string) {
 	fail := func(why string) {
-		b, _ := json.Marshal(map[string]any{"t": "vid", "id": id, "error": why})
+		b, _ := json.Marshal(map[string]any{"t": "vid", "id": id, "k": key, "error": why})
 		phoneOut(topic, b)
 	}
 	if !mqttUp.Load() {
@@ -598,7 +599,7 @@ func mobilePlayVid(topic, id, key, miss string) {
 	t0 := time.Now()
 	for _, i := range want {
 		part := data[i*piece : min(len(data), (i+1)*piece)]
-		b, _ := json.Marshal(map[string]any{"t": "vid", "id": id, "i": i, "n": n, "c": base64.StdEncoding.EncodeToString(part)})
+		b, _ := json.Marshal(map[string]any{"t": "vid", "id": id, "k": key, "i": i, "n": n, "c": base64.StdEncoding.EncodeToString(part)})
 		sent := false
 		for try := 0; try < 10 && !sent; try++ { // the link may be reconnecting: wait for it
 			if mqttSend(topic, "s", b) == nil {
@@ -618,4 +619,22 @@ func mobilePlayVid(topic, id, key, miss string) {
 		what = "trossos que faltaven del vídeo reenviats"
 	}
 	logf("App del mòbil: %s (%d KB, %d de %d trossos, %.1f s)", what, len(data)>>10, len(want), n, time.Since(t0).Seconds())
+}
+
+// mobilePushPlays: a new best play (80 or more) goes to the phone by itself, which keeps it: you can watch it there
+// with the computer off. One at a time, only over MQTT.
+var mobilePushMu sync.Mutex
+
+func mobilePushPlays(ps []*Play) {
+	c := qpLoad()
+	if !c.On || !mqttUp.Load() {
+		return
+	}
+	mobilePushMu.Lock()
+	defer mobilePushMu.Unlock()
+	for _, p := range ps {
+		if p.Score >= playKeepMin {
+			mobilePlayVid(c.Topic, "auto", fmt.Sprintf("%s:%d", p.Stamp, p.N), "")
+		}
+	}
 }

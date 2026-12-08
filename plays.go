@@ -395,6 +395,7 @@ func playsGameEnd(date string, keep bool) {
 		}
 		playsScore(done)
 		playsAdd(done)
+		go mobilePushPlays(done)
 		playsRescore()
 	}()
 }

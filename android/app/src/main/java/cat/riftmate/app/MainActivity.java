@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true); // the plays kept in the app's files
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
         web.setBackgroundColor(0xFF0C1311);
@@ -265,6 +266,19 @@ public class MainActivity extends Activity {
         public void playVideo(final String id) {
             if (id == null || !id.matches("[A-Za-z0-9_-]{11}")) return;
             runOnUiThread(() -> showVideo(id));
+        }
+
+        /** your plays kept on the phone: which of these keys are here; ask for one; where one is */
+        @JavascriptInterface
+        public String vidHave(String keysJson) { return VidStore.have(MainActivity.this, keysJson); }
+
+        @JavascriptInterface
+        public void vidWant(String key) { if (key != null && !key.isEmpty()) VidStore.want(MainActivity.this, key); }
+
+        @JavascriptInterface
+        public String vidSrc(String key) {
+            java.io.File f = VidStore.file(MainActivity.this, key);
+            return f.length() > 0 ? "file://" + f.getAbsolutePath() : "";
         }
 
         @JavascriptInterface

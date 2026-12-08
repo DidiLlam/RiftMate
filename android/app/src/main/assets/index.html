@@ -147,6 +147,7 @@ function gotMsg(text, att){
   lastSeen = Date.now();
   if (d.t === "data") { window.onData && onData(d, att); return; }
   if (d.t === "vid") { window.onVid && onVid(d); return; }
+  if (d.t === "vidst") { window.onVidSt && onVidSt(d.s); return; }
   if (d.t === "res") {
     msg = d.ok ? "Fet." : d.why === "no_data" ? "No tinc partides de Challengers d'aquest campió." : (d.runes === false && d.runes_why === "full") ? "El client no té cap pàgina de runes lliure: esborra'n una." : "No s'ha pogut: " + (d.why || "?");
     if (d.a === "challenger" && d.ok) msg = d.runes ? "Runes dels Challengers posades." : msg;

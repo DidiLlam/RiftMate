@@ -405,7 +405,7 @@ async function openPlays(){
   const card = (p, mine) => `<div class="card play"><div class="li" style="margin:0">${imgId(p.champ || p.c)}<div class="x"><b>${esc(p.title || p.t || "")}</b>
       <small>${mine ? `${esc(String(p.date || "").slice(0, 10))} · minut ${fmtT(p.t)}${p.kills ? ` · ${p.kills} kill${p.kills > 1 ? "s" : ""}` : ""}` : `${esc(p.n || "")}${p.w ? " · " + esc(p.w) : ""}`}</small></div><span class="tier">${p.score ?? p.s}</span></div>
     ${mine && p.why ? `<p class="muted" style="margin:8px 0 0;font-size:.8rem">${esc(p.why)}</p>` : ""}
-    ${mine ? `<div class="pv" id="pv-${esc(p.stamp)}-${p.n}"><button onclick="playVid('${esc(p.stamp)}:${p.n}', this)">▶ Veure la jugada</button></div>` : ""}</div>`;
+    ${mine ? `<div class="pv" data-k="${esc(p.stamp)}:${p.n}"><button onclick="playVid('${esc(p.stamp)}:${p.n}', this)">▶ Veure la jugada</button></div>` : ""}</div>`;
   const render = d => {
     if (d.error) return `<div class="card"><p class="warn">${esc(d.error)}</p></div>`;
     let h = `<h2 style="margin:4px 0 10px">Les teves</h2>`;
@@ -415,9 +415,35 @@ async function openPlays(){
     if (r.length) h += `<h2 style="margin:18px 0 10px">Rànquing</h2>` + r.slice(0, 20).map(p => card(p, false)).join("");
     return h;
   };
-  const c = cached("plays"); if (c) el.innerHTML = render(c);
-  try { const d = await ask("plays"); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+  const c = cached("plays"); if (c) { el.innerHTML = render(c); vidsShow(); }
+  try { const d = await ask("plays"); if (!$("#page").hidden) { $("#pBody").innerHTML = render(d); vidsShow(); } } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
 }
+// the plays kept on the phone play here, with the computer off too; the ones not here yet come down one by one
+const STORE = () => !!window.RM?.vidWant;
+let vidQueue = [], vidBusy = "";
+function vidsShow(){
+  if (!STORE()) return;
+  const boxes = [...document.querySelectorAll(".pv[data-k]")], keys = boxes.map(b => b.dataset.k);
+  let have = []; try { have = JSON.parse(RM.vidHave(JSON.stringify(keys))); } catch (e) {}
+  for (const b of boxes) if (have.includes(b.dataset.k)) vidPlayer(b, RM.vidSrc(b.dataset.k));
+  vidQueue = keys.filter(k => !have.includes(k));
+  vidNext();
+}
+function vidPlayer(box, src){ box.innerHTML = `<video src="${src}" controls playsinline preload="metadata" style="width:100%;border-radius:10px;background:#000"></video><small class="muted">✓ Desada al mòbil</small>`; }
+function vidNext(){
+  if (vidBusy || !vidQueue.length || (window.RM?.relayUp && !RM.relayUp())) return;
+  vidBusy = vidQueue.shift();
+  const box = document.querySelector(`.pv[data-k="${CSS.escape(vidBusy)}"]`);
+  if (box) box.innerHTML = `<small class="muted">Baixant-la al mòbil…</small>`;
+  RM.vidWant(vidBusy);
+}
+window.onVidSt = s => {
+  const box = document.querySelector(`.pv[data-k="${CSS.escape(s.k)}"]`);
+  if (s.done) { if (box) vidPlayer(box, s.src); }
+  else if (s.error) { if (box) box.innerHTML = `<p class="warn">${esc(s.error)}</p><button onclick="playVid('${esc(s.k)}', this)">Tornar-ho a provar</button>`; }
+  else { if (box) box.innerHTML = `<small class="muted">Baixant-la al mòbil… ${Math.round(100 * s.got / s.n)}%</small>`; return; }
+  if (s.k === vidBusy) { vidBusy = ""; vidNext(); }
+};
 // a play's video: the PC sends it in pieces over MQTT; here they're put together and played
 const vids = {};
 window.onVid = d => {
@@ -436,6 +462,7 @@ window.onVid = d => {
 function vidDone(id){ const v = vids[id]; if (v) clearInterval(v.tick); delete vids[id]; }
 // pieces that don't arrive (the public broker sometimes drops one) are asked for again; after a few tries, it gives up
 function playVid(key, btn){
+  if (STORE()) { const box = btn.parentNode; box.innerHTML = `<small class="muted">Baixant-la al mòbil…</small>`; vidQueue = vidQueue.filter(k => k !== key); if (vidBusy && vidBusy !== key) vidQueue.unshift(key); else { vidBusy = key; RM.vidWant(key); } return; }
   if (window.RM?.relayUp && !RM.relayUp()) { btn.parentNode.innerHTML = `<p class="warn">Els vídeos només arriben per MQTT, i ara el mòbil no hi està connectat.</p>`; return; }
   const box = btn.parentNode, id = "v" + Date.now().toString(36);
   box.innerHTML = `<small class="muted">L'ordinador prepara el vídeo…</small>`;
