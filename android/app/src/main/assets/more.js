@@ -422,21 +422,37 @@ async function openPlays(){
 const vids = {};
 window.onVid = d => {
   const v = vids[d.id]; if (!v) return;
-  if (d.error) { v.box.innerHTML = `<p class="warn">${esc(d.error)}</p>`; delete vids[d.id]; return; }
-  v.parts[d.i] = d.c; v.got++;
+  if (d.error) { v.box.innerHTML = `<p class="warn">${esc(d.error)}</p>`; vidDone(d.id); return; }
+  v.n = d.n; v.last = Date.now();
+  if (v.parts[d.i] == null) { v.parts[d.i] = d.c; v.got++; }
   v.box.querySelector("small").textContent = `Rebent el vídeo… ${Math.round(100 * v.got / d.n)}%`;
   if (v.got < d.n) return;
-  const bin = atob(v.parts.join("")), u8 = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([u8], {type: "video/mp4"}));
+  // each piece on its own (a piece's base64 can end in padding)
+  const bufs = v.parts.map(c => { const bin = atob(c), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; });
+  const url = URL.createObjectURL(new Blob(bufs, {type: "video/mp4"}));
   v.box.innerHTML = `<video src="${url}" controls autoplay playsinline style="width:100%;border-radius:10px;background:#000"></video>`;
-  clearTimeout(v.timer); delete vids[d.id];
+  vidDone(d.id);
 };
+function vidDone(id){ const v = vids[id]; if (v) clearInterval(v.tick); delete vids[id]; }
+// pieces that don't arrive (the public broker sometimes drops one) are asked for again; after a few tries, it gives up
 function playVid(key, btn){
   if (window.RM?.relayUp && !RM.relayUp()) { btn.parentNode.innerHTML = `<p class="warn">Els vídeos només arriben per MQTT, i ara el mòbil no hi està connectat.</p>`; return; }
   const box = btn.parentNode, id = "v" + Date.now().toString(36);
   box.innerHTML = `<small class="muted">L'ordinador prepara el vídeo…</small>`;
-  vids[id] = {box, parts: [], got: 0, timer: setTimeout(() => { if (vids[id]) { box.innerHTML = `<p class="warn">El vídeo no ha arribat. Torna-ho a provar.</p>`; delete vids[id]; } }, 120000)};
+  const v = vids[id] = {box, key, parts: [], got: 0, n: 0, last: Date.now(), asks: 0, start: Date.now()};
+  v.tick = setInterval(() => {
+    if (!vids[id]) return;
+    const quiet = Date.now() - v.last;
+    if (!v.n) { // nothing yet: the PC may still be making the light version (it takes a while the first time)
+      if (Date.now() - v.start > 90000) { box.innerHTML = `<p class="warn">El vídeo no ha arribat. Torna-ho a provar.</p>`; vidDone(id); }
+      return;
+    }
+    if (quiet < 6000) return;
+    if (v.asks >= 6) { box.innerHTML = `<p class="warn">El vídeo s'ha quedat a mitges (${Math.round(100 * v.got / v.n)}%). Torna-ho a provar.</p>`; vidDone(id); return; }
+    const miss = []; for (let i = 0; i < v.n; i++) if (v.parts[i] == null) miss.push(i);
+    v.asks++; v.last = Date.now();
+    send({a: "get", w: "playvid", q: key, id, miss: miss.slice(0, 40).join(",")});
+  }, 2000);
   send({a: "get", w: "playvid", q: key, id});
 }
 async function openMeta(pos){

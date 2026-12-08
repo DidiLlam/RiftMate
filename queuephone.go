@@ -392,7 +392,7 @@ func qpHandle(topic, msg string) {
 		w, id, arg := vals.Get("w"), vals.Get("id"), vals.Get("q")
 		logf("App del mòbil: demana %s", w)
 		if w == "playvid" {
-			go mobilePlayVid(topic, id, arg)
+			go mobilePlayVid(topic, id, arg, vals.Get("miss"))
 			return
 		}
 		// apart from the relay loop: a slow answer (Riot, the AI) must not stop the next commands, and a panic in

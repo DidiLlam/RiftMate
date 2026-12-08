@@ -544,7 +544,7 @@ func mobileVids(champ string) map[string][]proVid {
 
 // mobilePlayVid: one of your plays, as a light video (540p, what the shared ranking uses), sent to the app over
 // MQTT in pieces; the phone puts them together and plays it. Only over MQTT: ntfy's 250 messages a day can't take it.
-func mobilePlayVid(topic, id, key string) {
+func mobilePlayVid(topic, id, key, miss string) {
 	fail := func(why string) {
 		b, _ := json.Marshal(map[string]any{"t": "vid", "id": id, "error": why})
 		phoneOut(topic, b)
@@ -578,17 +578,44 @@ func mobilePlayVid(topic, id, key string) {
 		fail("No he pogut llegir el vídeo.")
 		return
 	}
-	const piece = 240 << 10
+	// small pieces, a little apart: the public broker drops what comes too fast. The phone asks again for the pieces
+	// it didn't get ("miss"), so a lost one costs a moment, not the video
+	const piece = 129 << 10 // a multiple of 3: no padding inside the base64
 	n := (len(data) + piece - 1) / piece
+	want := []int{}
+	if miss != "" {
+		for _, x := range strings.Split(miss, ",") {
+			if i, err := strconv.Atoi(strings.TrimSpace(x)); err == nil && i >= 0 && i < n {
+				want = append(want, i)
+			}
+		}
+	}
+	if len(want) == 0 {
+		for i := 0; i < n; i++ {
+			want = append(want, i)
+		}
+	}
 	t0 := time.Now()
-	for i := 0; i < n; i++ {
+	for _, i := range want {
 		part := data[i*piece : min(len(data), (i+1)*piece)]
 		b, _ := json.Marshal(map[string]any{"t": "vid", "id": id, "i": i, "n": n, "c": base64.StdEncoding.EncodeToString(part)})
-		if err := mqttSend(topic, "s", b); err != nil {
-			logf("App del mòbil: el vídeo s'ha tallat (tros %d de %d: %v)", i+1, n, err)
+		sent := false
+		for try := 0; try < 10 && !sent; try++ { // the link may be reconnecting: wait for it
+			if mqttSend(topic, "s", b) == nil {
+				sent = true
+			} else {
+				time.Sleep(2 * time.Second)
+			}
+		}
+		if !sent {
+			logf("App del mòbil: el vídeo s'ha tallat al tros %d de %d (sense connexió MQTT)", i+1, n)
 			return
 		}
-		time.Sleep(60 * time.Millisecond) // not all at once into a public broker
+		time.Sleep(150 * time.Millisecond)
 	}
-	logf("App del mòbil: vídeo de jugada enviat (%d KB, %d trossos, %.1f s)", len(data)>>10, n, time.Since(t0).Seconds())
+	what := "vídeo de jugada enviat"
+	if miss != "" {
+		what = "trossos que faltaven del vídeo reenviats"
+	}
+	logf("App del mòbil: %s (%d KB, %d de %d trossos, %.1f s)", what, len(data)>>10, len(want), n, time.Since(t0).Seconds())
 }
