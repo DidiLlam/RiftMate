@@ -39,10 +39,17 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true); // the plays kept in the app's files
         web.setWebViewClient(new WebViewClient());
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() { // a video's full-screen button: the video over everything, lying down
+            @Override
+            public void onShowCustomView(android.view.View view, CustomViewCallback cb) { enterFull(view, cb); }
+            @Override
+            public void onHideCustomView() { exitFull(); }
+        });
         web.setBackgroundColor(0xFF0C1311);
         web.addJavascriptInterface(new Bridge(), "RM");
-        setContentView(web);
+        root = new android.widget.FrameLayout(this);
+        root.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
         handle(getIntent());
         showPage();
         // a newer page (the screens) without installing anything: shown as soon as it's here
@@ -99,11 +106,42 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (fullView != null) { exitFull(); return; }
         if (web != null && web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
 
     private long webChecked = System.currentTimeMillis();
+    private android.widget.FrameLayout root;
+    private android.view.View fullView;
+    private WebChromeClient.CustomViewCallback fullCb;
+
+    private void enterFull(android.view.View v, WebChromeClient.CustomViewCallback cb) {
+        if (fullView != null) { cb.onCustomViewHidden(); return; }
+        fullView = v;
+        fullCb = cb;
+        v.setBackgroundColor(0xFF000000);
+        root.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        immersive(true);
+    }
+
+    private void exitFull() {
+        if (fullView == null) return;
+        root.removeView(fullView);
+        fullView = null;
+        if (fullCb != null) fullCb.onCustomViewHidden();
+        fullCb = null;
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        immersive(false);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void immersive(boolean on) {
+        getWindow().getDecorView().setSystemUiVisibility(on
+                ? android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                : 0);
+    }
 
     private int appCode() {
         try {
@@ -136,16 +174,18 @@ public class MainActivity extends Activity {
             public void onShowCustomView(android.view.View view, CustomViewCallback cb) { // the player's full-screen button
                 full = view;
                 box.addView(view, new android.widget.FrameLayout.LayoutParams(-1, -1));
+                setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             }
             @Override
             public void onHideCustomView() {
                 if (full != null) box.removeView(full);
                 full = null;
+                setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             }
         });
         box.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -1));
         d.setContentView(box);
-        d.setOnDismissListener(x -> { v.loadUrl("about:blank"); v.destroy(); });
+        d.setOnDismissListener(x -> { v.loadUrl("about:blank"); v.destroy(); setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED); });
         // YouTube's player needs to know which site it's on (without it: "error 153")
         java.util.Map<String, String> h = new java.util.HashMap<>();
         h.put("Referer", "https://riftmate.app/");
