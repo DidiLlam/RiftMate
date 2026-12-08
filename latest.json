@@ -1,7 +1,7 @@
 {
- "version": "3.3.7",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.7.exe",
- "size": 10868736,
- "sha256": "8aa3fa995c22dc2615ba3511919c7de67f921809aa6e3f9c73becac3651daf23",
- "notes": "- Mòbil: Best plays mostra les teves jugades (les de 80 o més) i les pots veure al mòbil: l'ordinador n'envia una versió lleugera per MQTT\n- Mòbil: diu quantes jugades esperen la nota de la IA"
+ "version": "3.3.8",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.8.exe",
+ "size": 10869760,
+ "sha256": "8b671659c0123a457ed8d3128893852e8bdf7920e54238c54167a31d2ceb0cad",
+ "notes": "- Mòbil: els vídeos de les jugades arriben sencers: trossos més petits i, si se'n perd algun, el mòbil el torna a demanar"
 }
