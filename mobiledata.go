@@ -267,9 +267,9 @@ func mobileData(w, q string) any {
 		}
 		out := map[string]any{"mine": mine.Plays, "pending": mine.Pending, "on": mine.On, "ranking": json.RawMessage(orJSON(localGet("/api/ranking")))}
 		// the videos are watched straight from Google Drive: the shared folder, and the Google key that reads it
-		// (the same as Gemini's; it goes end-to-end encrypted, to your own phone)
-		if pc := playsLoadCfg(); pc.DriveFolder != "" && loadConfig().AIKey != "" {
-			out["drive"] = map[string]string{"folder": pc.DriveFolder, "key": loadConfig().AIKey}
+		// (a key only for the Drive API; it goes end-to-end encrypted, to your own phone)
+		if pc := playsLoadCfg(); pc.DriveFolder != "" && pc.DriveKey != "" {
+			out["drive"] = map[string]string{"folder": pc.DriveFolder, "key": pc.DriveKey}
 		}
 		return out
 	case "ranking":

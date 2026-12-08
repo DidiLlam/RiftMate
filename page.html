@@ -638,8 +638,9 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
     <label class="ph-item" for="cPlaysLow"><input type="checkbox" id="cPlaysLow" checked><span>Guardar només les bones (80 punts o més)</span></label>
     <label class="ph-item" for="cPlaysDrive"><input type="checkbox" id="cPlaysDrive"><span>Guardar els vídeos a Google Drive (a la carpeta "RiftMate clips"), en lloc de l'ordinador</span></label>
     <p class="note" id="playsDir"></p>
-    <div id="playsLinkBox" hidden><p class="note"><b>Veure-les al mòbil des del Drive:</b> al Drive, comparteix la carpeta "RiftMate clips" com a "Qualsevol persona amb l'enllaç" (lector), copia l'enllaç i enganxa'l aquí. L'app del mòbil les reproduirà directament del Drive, sense copiar-les ni necessitar l'ordinador. Cal que la clau de Gemini (Ajustos) tingui activada la "Google Drive API".</p>
-      <div class="bar"><input id="playsLink" placeholder="https://drive.google.com/drive/folders/…" style="flex:1;min-width:240px"><button class="b" type="button" id="playsLinkSave">Desar</button></div>
+    <div id="playsLinkBox" hidden><p class="note"><b>Veure-les al mòbil des del Drive:</b> al Drive, comparteix la carpeta "RiftMate clips" com a "Qualsevol persona amb l'enllaç" (lector), copia l'enllaç i enganxa'l aquí. L'app del mòbil les reproduirà directament del Drive, sense copiar-les ni necessitar l'ordinador. Cal també una clau de Google amb la "Google Drive API" (a Google Cloud › Credencials › Crear credencials › Clau d'API, restringida a la Google Drive API): les claus de Gemini no la poden tenir.</p>
+      <div class="bar"><input id="playsLink" placeholder="Enllaç: https://drive.google.com/drive/folders/…" style="flex:1;min-width:240px"></div>
+      <div class="bar"><input id="playsKey" type="password" placeholder="Clau de Google per al Drive (AIza…)" style="flex:1;min-width:240px"><button class="b" type="button" id="playsLinkSave">Desar</button></div>
       <p class="note" id="playsLinkOk"></p></div>
     <p class="note" id="playsState"></p></section>
   <section class="card" data-g="partida" id="csHelpCard"><h2>Selecció de campions i xat</h2>
@@ -2533,7 +2534,8 @@ async function playsRefresh(q){
                  : `Google Drive no està obert: mentrestant es guarden a l'ordinador.`)
       : st.gdrive ? "" : `No trobo Google Drive per a escriptori en aquest ordinador: instal·la'l i inicia la sessió, i torna a obrir els ajustos.`; }
   { const box = $("#playsLinkBox"); if (box) { box.hidden = !st.dir; const inp = $("#playsLink"); if (inp && document.activeElement !== inp) inp.value = st.drive_folder ? `https://drive.google.com/drive/folders/${st.drive_folder}` : "";
-      $("#playsLinkOk").textContent = st.drive_folder ? "✓ El mòbil veurà les jugades des d'aquesta carpeta." : ""; } }
+      const k = $("#playsKey"); if (k && document.activeElement !== k) { k.value = ""; k.placeholder = st.drive_key ? "Clau desada ✓ (escriu-ne una altra per canviar-la)" : "Clau de Google per al Drive (AIza…)"; }
+      $("#playsLinkOk").textContent = st.drive_folder && st.drive_key ? "✓ El mòbil veurà les jugades des d'aquesta carpeta." : st.drive_folder ? "Falta la clau de Google per al Drive." : ""; } }
   const stTxt = {downloading: "Descarregant ffmpeg…", probing: "Provant la targeta gràfica…", recording: "Gravant.", ready: "Llest: gravarà a la propera partida.", error: "No pot gravar: " + (st.error || "")}[st.state] || (st.on ? "S'activarà a la propera partida." : "");
   el.textContent = st.on ? `${stTxt}${st.encoder ? ` (${({h264_nvenc: "NVIDIA", h264_amf: "AMD", h264_qsv: "Intel"})[st.encoder] || st.encoder})` : ""} · ${(st.plays || []).length} clips guardats, ${st.mb || 0} MB.` : "";
   return st;
@@ -2541,7 +2543,8 @@ async function playsRefresh(q){
 $("#cPlays")?.addEventListener("change", e => playsRefresh(`?on=${e.target.checked ? 1 : 0}`));
 $("#cPlaysLow")?.addEventListener("change", e => playsRefresh(`?keeplow=${e.target.checked ? 0 : 1}`));
 $("#cPlaysDrive")?.addEventListener("change", e => playsRefresh(`?dir=${e.target.checked ? "gdrive" : ""}`));
-$("#playsLinkSave")?.addEventListener("click", () => playsRefresh(`?drivelink=${encodeURIComponent($("#playsLink").value.trim())}`));
+$("#playsLinkSave")?.addEventListener("click", () => { const k = $("#playsKey").value.trim();
+  playsRefresh(`?drivelink=${encodeURIComponent($("#playsLink").value.trim())}${k ? `&drivekey=${encodeURIComponent(k)}` : ""}`); });
 // delete the videos of your deaths (one click: they're temporary anyway)
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-mdel]"); if (!b) return;

@@ -30,6 +30,7 @@ type playCfg struct {
 	// the link of that folder on Google Drive, shared as "anyone with the link": the phone app plays the videos
 	// straight from Drive (nothing copied to the phone, the PC can be off)
 	DriveFolder string `json:"drive_folder,omitempty"`
+	DriveKey    string `json:"drive_key,omitempty"` // a Google API key with the Drive API (Gemini's keys can't have it)
 }
 
 var driveIDRe = regexp.MustCompile(`(?:folders/|[?&]id=)([A-Za-z0-9_-]{10,})`)
@@ -723,6 +724,10 @@ func playsHandler(send func(http.ResponseWriter, int, string, []byte)) http.Hand
 					logf("Jugades: carpeta del Drive per al mòbil %s", map[bool]string{true: "treta", false: "desada"}[id == ""])
 				}
 			}
+			if q.Has("drivekey") {
+				c.DriveKey = strings.TrimSpace(q.Get("drivekey"))
+				logf("Jugades: clau del Drive %s", map[bool]string{true: "treta", false: "desada"}[c.DriveKey == ""])
+			}
 			if v := q.Get("keeplow"); v != "" {
 				c.KeepLow = v == "1"
 			}
@@ -794,7 +799,7 @@ func playsHandler(send func(http.ResponseWriter, int, string, []byte)) http.Hand
 			}
 			return nil
 		})
-		b, _ := json.Marshal(map[string]any{"pending": pending, "dir_error": dirErr, "dir": c.Dir, "dir_now": playsRoot(), "gdrive": gdriveFolder(), "keep_low": c.KeepLow, "on": c.On, "supported": playsSupported, "encoder": c.Encoder, "drive_folder": c.DriveFolder, "state": st, "error": e, "plays": all, "mb": size >> 20})
+		b, _ := json.Marshal(map[string]any{"pending": pending, "dir_error": dirErr, "dir": c.Dir, "dir_now": playsRoot(), "gdrive": gdriveFolder(), "keep_low": c.KeepLow, "on": c.On, "supported": playsSupported, "encoder": c.Encoder, "drive_folder": c.DriveFolder, "drive_key": c.DriveKey != "", "state": st, "error": e, "plays": all, "mb": size >> 20})
 		send(w, 200, "application/json", b)
 	}
 }
