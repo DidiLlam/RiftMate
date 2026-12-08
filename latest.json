@@ -1,7 +1,7 @@
 {
- "version": "3.3.9",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.3.9.exe",
- "size": 10871808,
- "sha256": "34833e402f58f7b3fcbfbde559350122f389306c7fe1e83447c27262d646c9f8",
- "notes": "- Mòbil: les teves best plays es desen al mòbil i es veuen dins l'app, també amb el PC apagat\n- Les jugades noves de 80 o més s'envien soles al mòbil quan acaba la partida"
+ "version": "3.4.0",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.4.0.exe",
+ "size": 10876928,
+ "sha256": "0da0050509caec0c5a82ac50711b0c5d4d1612895150cd06fd5cf363c73b0b65",
+ "notes": "- Best plays: enganxa l'enllaç de la carpeta del Drive i el mòbil reproduirà les jugades directament del Drive (sense copiar-les ni necessitar l'ordinador)\n- El PC ja no envia jugades al mòbil"
 }
