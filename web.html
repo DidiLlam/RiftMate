@@ -706,7 +706,7 @@ async function playDrive(btn){
     box.innerHTML = `<video src="${DAPI}/${id}?alt=media&key=${DRIVE.key}" controls autoplay playsinline style="width:100%;border-radius:10px;background:#000"></video>`;
     box.querySelector("video").onerror = () => { box.innerHTML = `<p class="warn">El Drive no deixa veure el vídeo: comprova que la carpeta està compartida com a "Qualsevol persona amb l'enllaç".</p>`; };
   } catch (e) {
-    box.innerHTML = `<p class="warn">${e.message === "dir" || e.message === "file" ? "No trobo aquesta jugada a la carpeta del Drive (potser encara s'està pujant)." : "No puc llegir la carpeta del Drive. Comprova que està compartida com a \"Qualsevol persona amb l'enllaç\" i que la clau de Google té activada la Google Drive API."}</p><button onclick="playDrive(this)">Tornar-ho a provar</button>`;
+    box.innerHTML = `<p class="warn">${e.message === "dir" || e.message === "file" ? "No trobo aquesta jugada a la carpeta del Drive (potser encara s'està pujant)." : "No puc llegir la carpeta del Drive. Comprova que està compartida com a \"Qualsevol persona amb l'enllaç\" i que la clau de Google per al Drive (al PC) té la Google Drive API."}</p><button onclick="playDrive(this)">Tornar-ho a provar</button>`;
   }
 }
 // the plays kept on the phone play here, with the computer off too; the ones not here yet come down one by one
