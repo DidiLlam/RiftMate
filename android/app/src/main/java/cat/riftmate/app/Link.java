@@ -85,8 +85,6 @@ final class Link {
                             ListenService.show(app, o.optString("kind"), o.optString("title"), o.optString("message"));
                         } catch (Exception ignored) {
                         }
-                    } else if (plain.startsWith("{\"t\":\"vid\"")) { // a piece of a play's video: kept here
-                        try { VidStore.chunk(app, new JSONObject(plain)); } catch (Exception ignored) { }
                     } else {
                         Page p = page;
                         if (p != null) p.got(plain);

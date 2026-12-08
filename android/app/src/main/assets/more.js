@@ -405,21 +405,46 @@ async function openPlays(){
   const card = (p, mine) => `<div class="card play"><div class="li" style="margin:0">${imgId(p.champ || p.c)}<div class="x"><b>${esc(p.title || p.t || "")}</b>
       <small>${mine ? `${esc(String(p.date || "").slice(0, 10))} · minut ${fmtT(p.t)}${p.kills ? ` · ${p.kills} kill${p.kills > 1 ? "s" : ""}` : ""}` : `${esc(p.n || "")}${p.w ? " · " + esc(p.w) : ""}`}</small></div><span class="tier">${p.score ?? p.s}</span></div>
     ${mine && p.why ? `<p class="muted" style="margin:8px 0 0;font-size:.8rem">${esc(p.why)}</p>` : ""}
-    ${mine ? `<div class="pv" data-k="${esc(p.stamp)}:${p.n}"><button onclick="playVid('${esc(p.stamp)}:${p.n}', this)">▶ Veure la jugada</button></div>` : ""}</div>`;
+    ${mine ? `<div class="pv" data-k="${esc(p.stamp)}:${p.n}" data-stamp="${esc(p.stamp)}" data-file="${esc(p.file || "")}"><button onclick="${DRIVE ? "playDrive(this)" : `playVid('${esc(p.stamp)}:${p.n}', this)`}">▶ Veure la jugada</button></div>` : ""}</div>`;
   const render = d => {
     if (d.error) return `<div class="card"><p class="warn">${esc(d.error)}</p></div>`;
+    DRIVE = d.drive || null;
+    if (DRIVE) try { localStorage.setItem("drive", JSON.stringify(DRIVE)); } catch (e) {}
     let h = `<h2 style="margin:4px 0 10px">Les teves</h2>`;
+    if (!DRIVE) h += `<p class="muted" style="font-size:.8rem">Per veure-les directament del Google Drive (sense copiar-les al mòbil ni necessitar l'ordinador), enganxa l'enllaç de la carpeta a la pestanya Best plays de l'ordinador.</p>`;
     h += (d.mine || []).length ? d.mine.slice(0, 30).map(p => card(p, true)).join("") : `<div class="card"><p class="muted">${d.on === false ? "A l'ordinador no està activat enregistrar jugades (pestanya Best plays del PC)." : "Encara no tens cap jugada de 80 o més."}</p></div>`;
     if (d.pending) h += `<p class="muted">${d.pending} jugada${d.pending > 1 ? "es" : ""} encara esperant la nota de la IA (o per sota de 80).</p>`;
     const r = d.ranking?.plays || [];
     if (r.length) h += `<h2 style="margin:18px 0 10px">Rànquing</h2>` + r.slice(0, 20).map(p => card(p, false)).join("");
     return h;
   };
-  const c = cached("plays"); if (c) { el.innerHTML = render(c); vidsShow(); }
-  try { const d = await ask("plays"); if (!$("#page").hidden) { $("#pBody").innerHTML = render(d); vidsShow(); } } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+  try { window.RM?.vidClear && RM.vidClear(); } catch (e) {} // nothing kept on the phone: they're on Drive
+  const c = cached("plays"); if (c) el.innerHTML = render(c);
+  try { const d = await ask("plays"); if (!$("#page").hidden) $("#pBody").innerHTML = render(d); } catch (e) { if (!c) $("#pBody").innerHTML = noPC; }
+}
+// ---- the videos straight from Google Drive (the folder shared "anyone with the link"; read with the Google key) ----
+let DRIVE = (() => { try { return JSON.parse(localStorage.getItem("drive") || "null"); } catch (e) { return null; } })();
+const DAPI = "https://www.googleapis.com/drive/v3/files";
+async function driveFind(parent, name){
+  const k = "drv:" + parent + "/" + name, c = localStorage.getItem(k); if (c) return c;
+  const q = `'${parent}' in parents and name = '${name.replace(/'/g, "\\'")}' and trashed = false`;
+  const r = await getJSON(`${DAPI}?q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=10&supportsAllDrives=true&includeItemsFromAllDrives=true&key=${DRIVE.key}`);
+  const id = r.files?.[0]?.id || ""; if (id) localStorage.setItem(k, id); return id;
+}
+async function playDrive(btn){
+  const box = btn.parentNode, stamp = box.dataset.stamp, file = box.dataset.file;
+  box.innerHTML = `<small class="muted">Buscant-la al Drive…</small>`;
+  try {
+    const dir = await driveFind(DRIVE.folder, stamp); if (!dir) throw new Error("dir");
+    const id = await driveFind(dir, file); if (!id) throw new Error("file");
+    box.innerHTML = `<video src="${DAPI}/${id}?alt=media&key=${DRIVE.key}" controls autoplay playsinline style="width:100%;border-radius:10px;background:#000"></video>`;
+    box.querySelector("video").onerror = () => { box.innerHTML = `<p class="warn">El Drive no deixa veure el vídeo: comprova que la carpeta està compartida com a "Qualsevol persona amb l'enllaç".</p>`; };
+  } catch (e) {
+    box.innerHTML = `<p class="warn">${e.message === "dir" || e.message === "file" ? "No trobo aquesta jugada a la carpeta del Drive (potser encara s'està pujant)." : "No puc llegir la carpeta del Drive. Comprova que està compartida com a \"Qualsevol persona amb l'enllaç\" i que la clau de Google té activada la Google Drive API."}</p><button onclick="playDrive(this)">Tornar-ho a provar</button>`;
+  }
 }
 // the plays kept on the phone play here, with the computer off too; the ones not here yet come down one by one
-const STORE = () => !!window.RM?.vidWant;
+const STORE = () => false; // nothing is kept on the phone
 let vidQueue = [], vidBusy = "";
 function vidsShow(){
   if (!STORE()) return;

@@ -27,6 +27,23 @@ type playCfg struct {
 	Encoder string `json:"encoder,omitempty"`  // the one that worked on this PC
 	KeepLow bool   `json:"keep_low,omitempty"` // keep every play, even under the bar (80)
 	Dir     string `json:"dir,omitempty"`      // where the videos go (e.g. a Google Drive folder); "" = the app's own folder
+	// the link of that folder on Google Drive, shared as "anyone with the link": the phone app plays the videos
+	// straight from Drive (nothing copied to the phone, the PC can be off)
+	DriveFolder string `json:"drive_folder,omitempty"`
+}
+
+var driveIDRe = regexp.MustCompile(`(?:folders/|[?&]id=)([A-Za-z0-9_-]{10,})`)
+
+// driveFolderID: the folder's id from its link ("https://drive.google.com/drive/folders/<id>?usp=sharing")
+func driveFolderID(link string) string {
+	link = strings.TrimSpace(link)
+	if m := driveIDRe.FindStringSubmatch(link); m != nil {
+		return m[1]
+	}
+	if regexp.MustCompile(`^[A-Za-z0-9_-]{10,}$`).MatchString(link) {
+		return link
+	}
+	return ""
 }
 
 // deathClip: the seconds before one of your deaths
@@ -395,7 +412,6 @@ func playsGameEnd(date string, keep bool) {
 		}
 		playsScore(done)
 		playsAdd(done)
-		go mobilePushPlays(done)
 		playsRescore()
 	}()
 }
@@ -698,6 +714,15 @@ func playsHandler(send func(http.ResponseWriter, int, string, []byte)) http.Hand
 			if v := q.Get("on"); v != "" {
 				c.On = v == "1"
 			}
+			if q.Has("drivelink") {
+				id := driveFolderID(q.Get("drivelink"))
+				if id == "" && strings.TrimSpace(q.Get("drivelink")) != "" {
+					dirErr = "Aquest enllaç no sembla d'una carpeta de Google Drive."
+				} else {
+					c.DriveFolder = id
+					logf("Jugades: carpeta del Drive per al mòbil %s", map[bool]string{true: "treta", false: "desada"}[id == ""])
+				}
+			}
 			if v := q.Get("keeplow"); v != "" {
 				c.KeepLow = v == "1"
 			}
@@ -769,7 +794,7 @@ func playsHandler(send func(http.ResponseWriter, int, string, []byte)) http.Hand
 			}
 			return nil
 		})
-		b, _ := json.Marshal(map[string]any{"pending": pending, "dir_error": dirErr, "dir": c.Dir, "dir_now": playsRoot(), "gdrive": gdriveFolder(), "keep_low": c.KeepLow, "on": c.On, "supported": playsSupported, "encoder": c.Encoder, "state": st, "error": e, "plays": all, "mb": size >> 20})
+		b, _ := json.Marshal(map[string]any{"pending": pending, "dir_error": dirErr, "dir": c.Dir, "dir_now": playsRoot(), "gdrive": gdriveFolder(), "keep_low": c.KeepLow, "on": c.On, "supported": playsSupported, "encoder": c.Encoder, "drive_folder": c.DriveFolder, "state": st, "error": e, "plays": all, "mb": size >> 20})
 		send(w, 200, "application/json", b)
 	}
 }

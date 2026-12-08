@@ -312,6 +312,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String vidHave(String keysJson) { return VidStore.have(MainActivity.this, keysJson); }
 
+        /** deletes the plays kept on the phone (they're watched from Drive now) */
+        @JavascriptInterface
+        public void vidClear() {
+            java.io.File d = new java.io.File(getFilesDir(), "plays");
+            java.io.File[] fs = d.listFiles();
+            if (fs != null) for (java.io.File f : fs) {
+                java.io.File[] in = f.listFiles();
+                if (in != null) for (java.io.File x : in) x.delete();
+                f.delete();
+            }
+        }
+
         @JavascriptInterface
         public void vidWant(String key) { if (key != null && !key.isEmpty()) VidStore.want(MainActivity.this, key); }
 

@@ -19,7 +19,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -266,7 +265,13 @@ func mobileData(w, q string) any {
 		for i := range mine.Plays {
 			mine.Plays[i].Champ = ddIDByName(mine.Plays[i].Champ)
 		}
-		return map[string]any{"mine": mine.Plays, "pending": mine.Pending, "on": mine.On, "ranking": json.RawMessage(orJSON(localGet("/api/ranking")))}
+		out := map[string]any{"mine": mine.Plays, "pending": mine.Pending, "on": mine.On, "ranking": json.RawMessage(orJSON(localGet("/api/ranking")))}
+		// the videos are watched straight from Google Drive: the shared folder, and the Google key that reads it
+		// (the same as Gemini's; it goes end-to-end encrypted, to your own phone)
+		if pc := playsLoadCfg(); pc.DriveFolder != "" && loadConfig().AIKey != "" {
+			out["drive"] = map[string]string{"folder": pc.DriveFolder, "key": loadConfig().AIKey}
+		}
+		return out
 	case "ranking":
 		return json.RawMessage(orJSON(localGet("/api/ranking")))
 	case "study":
@@ -619,22 +624,4 @@ func mobilePlayVid(topic, id, key, miss string) {
 		what = "trossos que faltaven del vídeo reenviats"
 	}
 	logf("App del mòbil: %s (%d KB, %d de %d trossos, %.1f s)", what, len(data)>>10, len(want), n, time.Since(t0).Seconds())
-}
-
-// mobilePushPlays: a new best play (80 or more) goes to the phone by itself, which keeps it: you can watch it there
-// with the computer off. One at a time, only over MQTT.
-var mobilePushMu sync.Mutex
-
-func mobilePushPlays(ps []*Play) {
-	c := qpLoad()
-	if !c.On || !mqttUp.Load() {
-		return
-	}
-	mobilePushMu.Lock()
-	defer mobilePushMu.Unlock()
-	for _, p := range ps {
-		if p.Score >= playKeepMin {
-			mobilePlayVid(c.Topic, "auto", fmt.Sprintf("%s:%d", p.Stamp, p.N), "")
-		}
-	}
 }
