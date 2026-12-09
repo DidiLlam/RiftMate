@@ -1,7 +1,7 @@
 {
- "version": "3.4.3",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.4.3.exe",
- "size": 10886656,
- "sha256": "72e78e15dcae00273b3498899c9ecd2cec5a6d38b63b36f6824c80d2b9d40875",
- "notes": "- Mòbil: a la selecció pots demanar als companys canviar l'ordre de pick, la posició o el campió, i acceptar o rebutjar el que et demanen\n- Mòbil: a l'ARAM, reroll i agafar campions de la banqueta"
+ "version": "3.4.4",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.4.4.exe",
+ "size": 10887680,
+ "sha256": "03541b5412ce212d4df47d0b46d3f5bd08330856252129327dfea02e1710caea",
+ "notes": "- Mòbil: la llista per banejar arriba de seguida (abans esperava que el client la donés, i al principi la dona buida)\n- Mòbil: l'equip surt en ordre de pick, amb la posició de cadascú i tu marcat, i els botons de canvi al costat de cada company"
 }
