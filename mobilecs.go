@@ -44,11 +44,29 @@ type csSession struct {
 		TheirTeamBans []int `json:"theirTeamBans"`
 	} `json:"bans"`
 	Actions [][]csAction `json:"actions"`
-	Timer   struct {
+	// requests between teammates: swap pick order, swap positions, trade champions (Riot's own buttons)
+	PickOrderSwaps []csSwap `json:"pickOrderSwaps"`
+	PositionSwaps  []csSwap `json:"positionSwaps"`
+	Trades         []csSwap `json:"trades"`
+	// ARAM and the like: the bench and the rerolls
+	BenchEnabled   bool `json:"benchEnabled"`
+	BenchChampions []struct {
+		ChampionID int `json:"championId"`
+	} `json:"benchChampions"`
+	RerollsRemaining int `json:"rerollsRemaining"`
+	Timer            struct {
 		Phase                   string  `json:"phase"`
 		AdjustedTimeLeftInPhase float64 `json:"adjustedTimeLeftInPhase"`
 	} `json:"timer"`
 }
+
+type csSwap struct {
+	ID     int    `json:"id"`
+	CellID int    `json:"cellId"`
+	State  string `json:"state"` // AVAILABLE, SENT, RECEIVED, BUSY, INVALID, ACCEPTED, DECLINED, CANCELLED
+}
+
+var swapPath = map[string]string{"pick": "pick-order-swaps", "pos": "position-swaps", "trade": "trades"}
 
 // my action: the one in progress now, or (before my turn) my next one not done
 func csMine(s *csSession) (cur *csAction, next *csAction) {
@@ -130,10 +148,32 @@ func csState(list string, keys bool) map[string]any {
 		if p.CellID == s.LocalPlayerCellID {
 			m["s1"], m["s2"] = p.Spell1ID, p.Spell2ID
 			res["me"] = m
+		} else {
+			// what can be asked of this teammate (and what they asked of you)
+			sw := map[string]any{}
+			for kind, list := range map[string][]csSwap{"pick": s.PickOrderSwaps, "pos": s.PositionSwaps, "trade": s.Trades} {
+				for _, x := range list {
+					if x.CellID == p.CellID && x.State != "INVALID" && x.State != "" {
+						sw[kind] = map[string]any{"id": x.ID, "st": x.State}
+					}
+				}
+			}
+			if len(sw) > 0 {
+				m["sw"] = sw
+			}
 		}
 		team = append(team, m)
 	}
 	res["team"] = team
+	if s.BenchEnabled {
+		bench := []int{}
+		for _, b := range s.BenchChampions {
+			if b.ChampionID > 0 {
+				bench = append(bench, b.ChampionID)
+			}
+		}
+		res["bench"], res["rerolls"] = bench, s.RerollsRemaining
+	}
 	enemy := []map[string]any{}
 	for _, p := range s.TheirTeam {
 		m := map[string]any{"k": p.ChampionID}
@@ -233,6 +273,18 @@ func csCmd(q url.Values) map[string]any {
 		}
 		code, err = lcuDo("PATCH", fmt.Sprintf("/lol-champ-select/v1/session/actions/%d", a.ID), body, nil)
 		logf("Mòbil: %s %s (%s) -> client %d", q.Get("a"), championByKey(num("champ")).Name, a.Type, code)
+	case "swap": // ask a teammate to swap pick order / position / champion, or answer their request
+		path, op := swapPath[q.Get("kind")], q.Get("op")
+		if path == "" || (op != "request" && op != "accept" && op != "decline" && op != "cancel") {
+			res["why"] = "petició estranya"
+			break
+		}
+		code, err = lcuDo("POST", fmt.Sprintf("/lol-champ-select/v1/session/%s/%d/%s", path, num("id"), op), nil, nil)
+		logf("Mòbil: intercanvi %s %s -> client %d", q.Get("kind"), op, code)
+	case "reroll": // ARAM: a new random champion
+		code, err = lcuDo("POST", "/lol-champ-select/v1/session/my-selection/reroll", nil, nil)
+	case "bench": // ARAM: take a champion from the bench
+		code, err = lcuDo("POST", fmt.Sprintf("/lol-champ-select/v1/session/bench/swap/%d", num("champ")), nil, nil)
 	case "spells":
 		code, err = lcuDo("PATCH", "/lol-champ-select/v1/session/my-selection", map[string]any{"spell1Id": num("s1"), "spell2Id": num("s2")}, nil)
 	case "page":
