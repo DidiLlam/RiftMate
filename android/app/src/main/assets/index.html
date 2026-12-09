@@ -93,6 +93,7 @@ video{width:100%;border-radius:12px;background:#000}
 .tlist{margin:6px 0 10px}.tr{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px}.tr.me{background:#ff8a3d22;outline:1px solid var(--orange)}
 .tr .n{width:16px;text-align:center;color:var(--muted);font-size:.85rem}.tr img,.tr i{width:36px;height:36px;border-radius:8px;background:#0008;display:inline-block;flex:none}.tr img.h{opacity:.5}
 .tr span{flex:1;min-width:0;display:flex;flex-direction:column}.tr span b{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr span small{color:var(--muted);font-size:.72rem}.tr div{display:flex;gap:4px}
+.side{margin:2px 0 8px;font-weight:700;font-size:.9rem;padding:6px 10px;border-radius:8px}.side.blue{background:#2f6fd622;color:#7fb2ff}.side.red{background:#d63a2f22;color:#ff8a80}
 </style></head><body>
 <h1><i>⬡</i> RiftMate <small id="st"></small></h1>
 <div id="upd"></div>
@@ -205,6 +206,7 @@ function draw(){
     const me = cs.me || {}, tp = a ? (a.type === "ban" ? "banejar" : "triar") : "";
     const left = cs.left > 0 ? Math.max(0, Math.round(cs.left - (Date.now() - cs.at) / 1000)) : 0;
     h = `<div class="card"><h2><span>${mine ? "Et toca " + tp : a ? "Després et toca " + tp : me.k && !me.hover ? "Campió triat" : "Selecció de campions"}</span><small id="left">${left ? left + " s" : ""}</small></h2>`;
+    if (cs.side) h += `<p class="side ${cs.side}">${cs.side === "blue" ? "🔵 Costat blau (a baix a l'esquerra del mapa)" : "🔴 Costat vermell (a dalt a la dreta del mapa)"}</p>`;
     h += teamHTML();
     h += `<div class="tm"><b>Rivals</b>${(cs.enemy || []).map(p => img(p.k)).join("")}</div>`;
     if ((cs.bans || []).length) h += `<div class="tm"><b>Bans</b>${cs.bans.map(k => img(k, "x")).join("")}</div>`;

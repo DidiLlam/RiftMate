@@ -34,6 +34,7 @@ type csSession struct {
 		AssignedPosition   string `json:"assignedPosition"`
 		Spell1ID           int    `json:"spell1Id"`
 		Spell2ID           int    `json:"spell2Id"`
+		Team               int    `json:"team"` // 1 = blue side, 2 = red side
 	} `json:"myTeam"`
 	TheirTeam []struct {
 		CellID     int `json:"cellId"`
@@ -146,6 +147,11 @@ func csState(list string, keys bool) map[string]any {
 			m["n"] = championByKey(id).Name
 		}
 		if p.CellID == s.LocalPlayerCellID {
+			if p.Team == 1 {
+				res["side"] = "blue"
+			} else if p.Team == 2 {
+				res["side"] = "red"
+			}
 			m["s1"], m["s2"] = p.Spell1ID, p.Spell2ID
 			res["me"] = m
 		} else {
