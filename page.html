@@ -586,11 +586,13 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
   </div>
   </div>
   <div class="view" id="viewA" hidden>
-  <nav class="subtabs" id="setTabs" role="tablist"><button type="button" data-g="veu">Veu</button><button type="button" data-g="coach">Coach</button><button type="button" data-g="partida">En partida</button><button type="button" data-g="app">Compte i app</button></nav>
+  <nav class="subtabs" id="setTabs" role="tablist"><button type="button" data-g="veu">Veu</button><button type="button" data-g="coach">Coach</button><button type="button" data-g="partida">En partida</button><button type="button" data-g="mobil">Mòbil</button><button type="button" data-g="videos">Vídeos</button><button type="button" data-g="app">Compte i app</button></nav>
   <p class="note setintro" data-g="veu">Com t'escolta l'app i com et parla.</p>
-  <p class="note setintro" data-g="coach">Què et diu el coach durant la partida, i la IA.</p>
-  <p class="note setintro" data-g="partida">Les eines mentre jugues: l'overlay, el duo, els clips, les dreceres i el mòbil.</p>
-  <p class="note setintro" data-g="app">L'estat de l'app, la clau de Riot, l'aspecte i les còpies de seguretat.</p>
+  <p class="note setintro" data-g="coach">Què et diu el coach durant la partida, la IA (Gemini) i les compres.</p>
+  <p class="note setintro" data-g="partida">Les eines mentre jugues: l'overlay, les dreceres, el duo i la selecció de campions.</p>
+  <p class="note setintro" data-g="mobil">L'app del mòbil: acceptar la partida i triar des del mòbil, i el mòbil com a segona pantalla.</p>
+  <p class="note setintro" data-g="videos">Les teves millors jugades en vídeo: on es guarden (Google Drive) i com veure-les al mòbil.</p>
+  <p class="note setintro" data-g="app">L'estat de l'app, els teus comptes, la clau de Riot, l'aspecte i les còpies de seguretat.</p>
   <section class="card" id="statusCard" data-g="app"><h2>Estat de l'app</h2><div id="statusBody"><p class="note">Carregant…</p></div>
     <div class="bar"><button class="b" type="button" id="statusCopy">Copiar el diagnòstic</button><span class="note">Si alguna cosa no va, copia això i envia-ho.</span></div></section>
   <div class="settings">
@@ -622,7 +624,7 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
     <div class="row2"><label for="cMin">Recordatori cada</label><input type="number" id="cMin" min="30" max="600" value="70"><span>–</span><input type="number" id="cMax" min="30" max="900" value="110"><span>segons</span></div>
     <p class="note" id="coachLast">El coach comença sol quan es detecta la partida.</p>
   </section>
-  <section class="card" data-g="partida" id="ovCard"><h2>Overlay dins del joc</h2>
+  <section class="card" id="ovCard"><h2>Overlay dins del joc</h2>
     <label class="ph-item" for="cOverlay"><input type="checkbox" id="cOverlay"><span>Mostrar els temporitzadors a sobre del joc</span></label>
     <div id="ovOpts" hidden>
       <div class="ovrow"><label>Opacitat <input type="range" id="ovAlpha" min="40" max="255" step="5"></label>
@@ -632,7 +634,7 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
     </div>
     <p class="note">Els clics passen al joc. Per moure'l o clicar un encanteri, mantén <b>Ctrl</b>. Cal el LoL en "Sense vores".</p>
     <details><summary class="note">Més informació</summary><p class="note">Es queda on el deixes. Clicant un encanteri, la ulti o la Zhonya el marques o el cancel·les; amb la veu funciona igual. A la majoria d'ordinadors amb Windows 10/11 també surt en pantalla completa. No toca ni llegeix el joc. Riot no permet als programes de tercers comptar les recàrregues dels rivals; RiftMate ho fa a partir del que tu dius o marques, però fes-lo servir sabent-ho.</p></details></section>
-  <section class="card" data-g="partida" id="playsCard"><h2>Clips de les teves millors jugades <span class="pill">prova</span></h2>
+  <section class="card" id="playsCard"><h2>Clips de les teves millors jugades <span class="pill">prova</span></h2>
     <label class="ph-item" for="cPlays"><input type="checkbox" id="cPlays"><span>Gravar les jugades: quan mates algú, fas una doble o robes un objectiu, l'app en guarda un clip de pocs segons. Després de la partida la IA els puntua i a l'informe hi surt el teu top 3. També grava les teves morts, per veure-les a "Per què has mort" (s'esborren 30 minuts després de la partida).</span></label>
     <p class="note">Grava amb la targeta gràfica (NVIDIA, AMD o Intel), com Outplayed o Medal; el primer cop descarrega ffmpeg (uns 80 MB). Pot costar una mica d'FPS: compara-ho amb el comptador del joc. Necessita el LoL en "Sense vores". Porten només el so del joc (ni el Discord ni la veu del coach); també hi surt l'overlay.</p>
     <label class="ph-item" for="cPlaysLow"><input type="checkbox" id="cPlaysLow" checked><span>Guardar només les bones (80 punts o més)</span></label>
@@ -643,12 +645,12 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
       <div class="bar"><input id="playsKey" type="password" placeholder="Clau de Google per al Drive (AIza…)" style="flex:1;min-width:240px"><button class="b" type="button" id="playsLinkSave">Desar</button></div>
       <p class="note" id="playsLinkOk"></p></div>
     <p class="note" id="playsState"></p></section>
-  <section class="card" data-g="partida" id="csHelpCard"><h2>Selecció de campions i xat</h2>
+  <section class="card" id="csHelpCard"><h2>Selecció de campions i xat</h2>
     <label class="ph-item" for="cClip"><input type="checkbox" id="cClip" checked><span>Xat: en partida, tenir sempre copiats els temporitzadors dels rivals, per enviar-los al xat amb Enter, Ctrl+V i Enter sense sortir del joc</span></label>
     <label class="ph-item" for="cRunes"><input type="checkbox" id="cRunes" checked><span>Runes i objectes dels Challenger: en acabar la selecció, crear al client la pàgina de runes i el conjunt d'objectes que fan servir amb el teu campió (només es substitueixen els que ha fet RiftMate)</span></label>
     <label class="ph-item" for="cFront"><input type="checkbox" id="cFront" checked><span>Posar RiftMate al davant quan entris a la selecció de campions i quan l'informe estigui llest</span></label>
   </section>
-  <section class="card" data-g="partida" id="duoCard"><h2>Temporitzadors amb el teu duo</h2>
+  <section class="card" id="duoCard"><h2>Temporitzadors amb el teu duo</h2>
     <label class="ph-item" for="duoAuto"><input type="checkbox" id="duoAuto" checked><span>Compartir-los sols amb els companys d'equip que també tinguin RiftMate (el teu duo no ha de configurar res: en cada partida ho detecta sol)</span></label>
     <p class="note">El que marqui un (amb la veu, un clic o l'overlay) li surt a l'altre. Només s'envia el campió, l'encanteri i quan torna.</p>
     <details><summary>Amb un codi (opcional)</summary>
@@ -723,16 +725,16 @@ button.face.sel .pic{box-shadow:0 0 0 3px var(--red)}
     <label class="ph-item" for="aDeco"><input type="checkbox" id="aDeco" checked><span>Decoració de temporada (Halloween, Nadal, Sant Jordi…)</span></label>
     <div class="row2"><label for="aFont">Lletra</label><select id="aFont"><option value="orig">Original</option><option value="sys">La del sistema</option><option value="read">Molt llegible</option></select></div>
   </section>
-  <section class="card" data-g="partida" id="hkCard"><h2>Dreceres de teclat</h2>
+  <section class="card" id="hkCard"><h2>Dreceres de teclat</h2>
     <label class="ph-item" for="cHotkeys"><input type="checkbox" id="cHotkeys" checked><span>Marcar els encanteris dels rivals amb el teclat, amb el joc al davant</span></label>
     <table class="wtab hk"><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>5</kbd></td><td>Flash del top, jungla, mig, ADC i suport rivals</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>5</kbd></td><td>L'altre encanteri (Ignite, Teleport, Heal…)</td></tr></tbody></table>
     <p class="note">Si tornes a prémer la mateixa drecera mentre el temporitzador corre, el cancel·la. Sona un to per confirmar-ho.</p></section>
-  <section class="card" data-g="partida" id="qpCard"><h2>Acceptar i triar des del mòbil</h2>
+  <section class="card" id="qpCard"><h2>Acceptar i triar des del mòbil</h2>
     <label class="ph-item" for="cQP"><input type="checkbox" id="cQP"><span>Avisa'm al mòbil quan salti la partida, amb botons per acceptar-la o rebutjar-la</span></label>
     <div id="qpBody"></div>
     <p class="note">Funciona a qualsevol lloc, també fora de casa: el mòbil i l'ordinador es parlen a través de ntfy.sh (el mateix servei que fa servir el duo), amb un tema secret que només saps tu.</p></section>
-  <section class="card" data-g="partida" id="mobCard"><h2>El mòbil com a segona pantalla</h2>
+  <section class="card" id="mobCard"><h2>El mòbil com a segona pantalla</h2>
     <label class="ph-item" for="cMobile"><input type="checkbox" id="cMobile"><span>Veure els temporitzadors al mòbil (a la mateixa wifi de casa)</span></label>
     <div id="mobBody" class="mob"></div>
     <p class="note">La primera vegada, Windows et preguntarà si RiftMate pot fer servir la xarxa: digues que sí només a les xarxes privades. L'adreça porta una clau secreta: no la comparteixis. Des del mòbil també pots tocar un encanteri per marcar-lo.</p></section>
@@ -7194,13 +7196,17 @@ $("#trainOne").addEventListener("click", () => { const v = $("#trainChamp").valu
 $("#trainStop").addEventListener("click", () => { trainOn = false; trainList = []; $("#trainStop").hidden = true; $("#trainBox").innerHTML = ""; });
 setTimeout(() => { $("#trainChampList").innerHTML = CHAMPS.map(c => `<option value="${esc(c)}">`).join(""); }, 0);
 // ---------- Ajustos: one group at a time ----------
-const SET_GROUP = {micCard: "veu", trainCard: "veu", ttsCard: "veu", coachCard: "coach", aiCard: "coach", helpCard: "coach", buysCard: "partida", cdCard: "partida", statusCard: "app", riotCard: "app", logCard: "app", lookCard: "app", bkCard: "app"};
+const SET_GROUP = {micCard: "veu", trainCard: "veu", ttsCard: "veu", coachCard: "coach", aiCard: "coach", helpCard: "coach", buysCard: "coach", cdCard: "partida",
+  ovCard: "partida", hkCard: "partida", duoCard: "partida", csHelpCard: "partida", qpCard: "mobil", mobCard: "mobil", playsCard: "videos",
+  statusCard: "app", acctCard: "app", riotCard: "app", logCard: "app", lookCard: "app", bkCard: "app"};
 // the order of each group; the cards after "adv" go into a closed "Opcions avançades" (rarely changed)
 const SET_LAYOUT = {
   veu: ["micCard", "ttsCard", "adv", "trainCard"],
-  coach: ["coachCard", "helpCard", "aiCard"],
-  partida: ["ovCard", "duoCard", "playsCard", "hkCard", "mobCard", "csHelpCard", "adv", "buysCard", "cdCard"],
-  app: ["statusCard", "riotCard", "lookCard", "bkCard", "updBtns", "adv", "logCard"]};
+  coach: ["coachCard", "helpCard", "aiCard", "adv", "buysCard"],
+  partida: ["ovCard", "hkCard", "duoCard", "csHelpCard", "adv", "cdCard"],
+  mobil: ["qpCard", "mobCard"],
+  videos: ["playsCard"],
+  app: ["statusCard", "acctCard", "riotCard", "lookCard", "bkCard", "updBtns", "adv", "logCard"]};
 (function setLayout(){
   const host = $("#viewA .settings"); if (!host) return;
   for (const [g, ids] of Object.entries(SET_LAYOUT)) {

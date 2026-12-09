@@ -147,7 +147,9 @@ func queuePhoneLoop() {
 		} else {
 			qpTurn = 0
 		}
-		if time.Since(time.Unix(qpPhoneAt.Load(), 0)) < 15*time.Minute {
+		// over MQTT it costs nothing: always (the app may be open since before the PC started). Over ntfy (250
+		// messages a day) only while the app is being used
+		if mqttUp.Load() || time.Since(time.Unix(qpPhoneAt.Load(), 0)) < 15*time.Minute {
 			qpPublishState(c.Topic, phase, false)
 		}
 		prev = phase

@@ -313,7 +313,7 @@ func mqttLoop() {
 // ntfy because the app had just opened); by ntfy too only if the phone last came that way.
 func phoneOut(topic string, plain []byte) error {
 	viaMQTT := mqttUp.Load() && mqttSend(topic, "s", plain) == nil
-	if viaMQTT && phoneVia() == "mqtt" {
+	if viaMQTT && phoneVia() != "ntfy" { // by ntfy too only if the phone came that way last
 		return nil
 	}
 	if err := qpPost(topic+"-s", plain); err != nil && !viaMQTT {
