@@ -90,6 +90,9 @@ video{width:100%;border-radius:12px;background:#000}
 .swc{border:1px solid var(--orange)}
 .swr{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}.swr img{width:32px;height:32px;border-radius:8px}.swr span{flex:1;min-width:90px;font-size:.85rem}.swr div{display:flex;gap:6px;flex-wrap:wrap}
 .swb{padding:6px 10px;font-size:.78rem}.swb.sent{opacity:.7}.tm.bench a{cursor:pointer}.tm.bench img{width:44px;height:44px}
+.tlist{margin:6px 0 10px}.tr{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px}.tr.me{background:#ff8a3d22;outline:1px solid var(--orange)}
+.tr .n{width:16px;text-align:center;color:var(--muted);font-size:.85rem}.tr img,.tr i{width:36px;height:36px;border-radius:8px;background:#0008;display:inline-block;flex:none}.tr img.h{opacity:.5}
+.tr span{flex:1;min-width:0;display:flex;flex-direction:column}.tr span b{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr span small{color:var(--muted);font-size:.72rem}.tr div{display:flex;gap:4px}
 </style></head><body>
 <h1><i>⬡</i> RiftMate <small id="st"></small></h1>
 <div id="upd"></div>
@@ -202,10 +205,11 @@ function draw(){
     const me = cs.me || {}, tp = a ? (a.type === "ban" ? "banejar" : "triar") : "";
     const left = cs.left > 0 ? Math.max(0, Math.round(cs.left - (Date.now() - cs.at) / 1000)) : 0;
     h = `<div class="card"><h2><span>${mine ? "Et toca " + tp : a ? "Després et toca " + tp : me.k && !me.hover ? "Campió triat" : "Selecció de campions"}</span><small id="left">${left ? left + " s" : ""}</small></h2>`;
-    h += `<div class="tm"><b>Equip</b>${(cs.team || []).map(p => img(p.k, (p.hover ? "h " : "") + (p.me ? "me" : ""))).join("")}</div>`;
+    h += teamHTML();
     h += `<div class="tm"><b>Rivals</b>${(cs.enemy || []).map(p => img(p.k)).join("")}</div>`;
     if ((cs.bans || []).length) h += `<div class="tm"><b>Bans</b>${cs.bans.map(k => img(k, "x")).join("")}</div>`;
-    h += `</div>` + swapsHTML() + benchHTML();
+    h += `</div>` + benchHTML();
+    h = swapsHTML() + h;
     if (me.k > 0 && !me.hover) {
       const opt = v => Object.entries(SP).map(([k, n]) => `<option value="${k}"${+k === v ? " selected" : ""}>${n}</option>`).join("");
       rest = `<div class="card"><h2><span>Encanteris</span></h2><div class="sp"><select id="s1" onchange="spells()">${opt(me.s1)}</select><select id="s2" onchange="spells()">${opt(me.s2)}</select></div>
@@ -227,20 +231,26 @@ function draw(){
 // what you can ask your teammates (swap pick order, position or champion) and what they ask you: Riot's own buttons
 const POS_CA = {TOP: "Top", JUNGLE: "Jungla", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Suport"};
 const SW_TXT = {pick: "Ordre", pos: "Posició", trade: "Campió"}, SW_ASK = {pick: "canviar l'ordre de pick", pos: "canviar la posició", trade: "canviar el campió"};
+// your team in pick order (1 picks first), with what you can ask each one
+function teamHTML(){
+  const rows = (cs.team || []).map((p, i) => {
+    const who = p.me ? "Tu" : p.k ? esc(cName(p.k)) + (p.hover ? " ?" : "") : "—";
+    const btns = p.me || !p.sw ? "" : Object.entries(p.sw).filter(([, x]) => x.st !== "RECEIVED").map(([kind, x]) =>
+      x.st === "SENT" ? `<button class="swb sent" onclick="send({a:'swap',kind:'${kind}',id:${x.id},op:'cancel'})">${SW_TXT[kind]}… ✕</button>`
+      : x.st === "AVAILABLE" ? `<button class="swb" onclick="send({a:'swap',kind:'${kind}',id:${x.id},op:'request'})">⇄ ${SW_TXT[kind]}</button>` : "").join("");
+    return `<div class="tr${p.me ? " me" : ""}"><b class="n">${i + 1}</b>${img(p.k, p.hover ? "h" : "")}<span><b>${who}</b><small>${POS_CA[p.pos] || ""}</small></span><div>${btns}</div></div>`;
+  }).join("");
+  return `<div class="tlist">${rows}</div>`;
+}
+// what your teammates ask you
 function swapsHTML(){
-  const mates = (cs.team || []).filter(p => !p.me && p.sw);
-  if (!mates.length) return "";
-  let inc = "", rows = "";
-  for (const p of mates) {
+  let inc = "";
+  for (const p of (cs.team || []).filter(p => !p.me && p.sw)) {
     const who = `${p.k ? esc(cName(p.k)) : "Un company"}${p.pos ? " (" + (POS_CA[p.pos] || p.pos) + ")" : ""}`;
     for (const [kind, x] of Object.entries(p.sw)) if (x.st === "RECEIVED")
       inc += `<div class="swin">${img(p.k)}<span><b>${who}</b> et demana ${SW_ASK[kind]}</span><button class="acc" onclick="send({a:'swap',kind:'${kind}',id:${x.id},op:'accept'})">Acceptar</button><button class="dec" onclick="send({a:'swap',kind:'${kind}',id:${x.id},op:'decline'})">No</button></div>`;
-    const btns = Object.entries(p.sw).filter(([, x]) => x.st !== "RECEIVED").map(([kind, x]) =>
-      x.st === "SENT" ? `<button class="swb sent" onclick="send({a:'swap',kind:'${kind}',id:${x.id},op:'cancel'})">${SW_TXT[kind]}: esperant… ✕</button>`
-      : x.st === "AVAILABLE" ? `<button class="swb" onclick="send({a:'swap',kind:'${kind}',id:${x.id},op:'request'})">⇄ ${SW_TXT[kind]}</button>` : "").join("");
-    if (btns) rows += `<div class="swr">${img(p.k)}<span>${who}</span><div>${btns}</div></div>`;
   }
-  return (inc ? `<div class="card swc">${inc}</div>` : "") + (rows ? `<div class="card"><h2><span>Demanar un canvi</span></h2>${rows}</div>` : "");
+  return inc ? `<div class="card swc">${inc}</div>` : "";
 }
 // ARAM: the bench and the rerolls
 function benchHTML(){
@@ -255,7 +265,7 @@ function drawGrid(a, mine){
   if (!a) { box.hidden = true; return; }
   box.hidden = false;
   if (selType !== a.type) { selType = a.type; sel = a.champ || 0; $("#q").value = ""; }
-  const keys = cs.keys || [], fav = a.type === "pick" ? (cs.fav || []).filter(k => keys.includes(k)) : [];
+  const keys = (cs.keys || []).filter(k => k > 0), fav = a.type === "pick" ? (cs.fav || []).filter(k => keys.includes(k)) : [];
   loadNewChamps(keys);
   const sig = a.type + ":" + keys.join(",") + ":" + fav.join(",") + ":" + Object.keys(champs).length;
   if (sig !== gridSig) {

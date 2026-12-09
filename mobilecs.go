@@ -199,9 +199,18 @@ func csState(list string, keys bool) map[string]any {
 			path = "/lol-champ-select/v1/bannable-champion-ids"
 		}
 		if keys {
-			var ids []int
-			lcuGet(path, &ids)
-			if len(ids) == 0 && list == "ban" { // the client may not give the list yet: any champion can be banned
+			var raw []int
+			lcuGet(path, &raw)
+			ids := []int{}
+			for _, k := range raw {
+				if k > 0 { // -1 is "none"
+					ids = append(ids, k)
+				}
+			}
+			// at the start of the bans the client gives an empty (or almost empty) list for a while: any champion can
+			// be banned, so the phone gets them all at once instead of waiting
+			if len(ids) < 20 && list == "ban" {
+				ids = ids[:0]
 				championByKey(1)
 				ddChampMu.Lock()
 				for k := range ddChamps {
