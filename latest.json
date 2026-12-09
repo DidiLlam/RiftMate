@@ -1,7 +1,7 @@
 {
- "version": "3.4.4",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.4.4.exe",
- "size": 10887680,
- "sha256": "03541b5412ce212d4df47d0b46d3f5bd08330856252129327dfea02e1710caea",
- "notes": "- Mòbil: la llista per banejar arriba de seguida (abans esperava que el client la donés, i al principi la dona buida)\n- Mòbil: l'equip surt en ordre de pick, amb la posició de cadascú i tu marcat, i els botons de canvi al costat de cada company"
+ "version": "3.4.5",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.4.5.exe",
+ "size": 10888192,
+ "sha256": "b64b78a9190f888de7dc5bec1ff51d8ceb82325e86180d2627d9a9ee002bda96",
+ "notes": "- Ajustos reordenats: Veu, Coach, En partida, Mòbil, Vídeos i Compte i app, cada opció al seu lloc\n- Mòbil: la selecció de campions arriba encara que l'app ja estigués oberta abans d'engegar el PC"
 }
