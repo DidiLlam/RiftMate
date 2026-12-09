@@ -94,6 +94,7 @@ video{width:100%;border-radius:12px;background:#000}
 .tr .n{width:16px;text-align:center;color:var(--muted);font-size:.85rem}.tr img,.tr i{width:36px;height:36px;border-radius:8px;background:#0008;display:inline-block;flex:none}.tr img.h{opacity:.5}
 .tr span{flex:1;min-width:0;display:flex;flex-direction:column}.tr span b{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr span small{color:var(--muted);font-size:.72rem}.tr div{display:flex;gap:4px}
 .side{margin:2px 0 8px;font-weight:700;font-size:.9rem;padding:6px 10px;border-radius:8px}.side.blue{background:#2f6fd622;color:#7fb2ff}.side.red{background:#d63a2f22;color:#ff8a80}
+.accd{border:1px solid #3fbf8a}.accd h2{color:#3fbf8a}
 </style></head><body>
 <h1><i>⬡</i> RiftMate <small id="st"></small></h1>
 <div id="upd"></div>
@@ -187,6 +188,8 @@ function pair(){
 }
 function unpair(){ if (confirm("Desvincular aquest ordinador?")) { RMb.setTopic(""); localStorage.removeItem("topic"); topic = ""; if (es) es.close(); draw(); } }
 
+let answered = "", answeredAt = 0;
+function answer(a){ answered = a === "accept" ? "Accepted" : "Declined"; answeredAt = Date.now(); send(a); draw(); }
 function draw(){
   const el = $("#app");
   if (!topic) {
@@ -200,7 +203,11 @@ function draw(){
   const phase = cs?.phase || "";
   let h = "", rest = "", a = null, mine = false;
   if (phase === "ReadyCheck") {
-    h = `<div class="card"><h2>Partida trobada!</h2><div class="big"><button class="acc" onclick="send('accept')">Acceptar</button><button class="dec" onclick="send('decline')">Rebutjar</button></div></div>`;
+    // what you answered: the client's word (cs.resp) or, a moment before it arrives, the button you pressed
+    const resp = cs.resp === "Accepted" || cs.resp === "Declined" ? cs.resp : Date.now() - answeredAt < 15000 ? answered : "";
+    h = resp === "Accepted" ? `<div class="card accd"><h2>✅ Partida acceptada</h2><p class="muted">Esperant que acceptin els altres…</p><button class="dec" onclick="answer('decline')">Rebutjar-la</button></div>`
+      : resp === "Declined" ? `<div class="card"><h2>❌ Partida rebutjada</h2><p class="muted">Tornaràs a la cua si els altres l'acceptaven.</p></div>`
+      : `<div class="card"><h2>Partida trobada!</h2><div class="big"><button class="acc" onclick="answer('accept')">Acceptar</button><button class="dec" onclick="answer('decline')">Rebutjar</button></div></div>`;
   } else if (phase === "ChampSelect") {
     a = cs.turn || cs.next; mine = !!cs.turn;
     const me = cs.me || {}, tp = a ? (a.type === "ban" ? "banejar" : "triar") : "";

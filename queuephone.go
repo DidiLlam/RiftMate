@@ -225,6 +225,14 @@ func qpPublishState(topic, phase string, force bool) {
 		}
 	} else {
 		st = map[string]any{"client": true, "phase": phase}
+		if phase == "ReadyCheck" { // did you accept? (from the PC, the phone or the client itself)
+			var rc struct {
+				PlayerResponse string `json:"playerResponse"`
+			}
+			if _, err := lcuGet("/lol-matchmaking/v1/ready-check", &rc); err == nil {
+				st["resp"] = rc.PlayerResponse // "None", "Accepted", "Declined"
+			}
+		}
 	}
 	left := st["left"]
 	delete(st, "left")
