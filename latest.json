@@ -1,7 +1,7 @@
 {
- "version": "3.4.2",
- "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.4.2.exe",
- "size": 10880512,
- "sha256": "74ab22d48526ff50afeec26d2faf7a85575eec4d50f744327b9fe583cca454ef",
- "notes": "- Mòbil: el PC passa les claus de Riot i Gemini a l'app (xifrades), perquè pugui funcionar amb l'ordinador apagat"
+ "version": "3.4.3",
+ "url": "https://raw.githubusercontent.com/DidiLlam/RiftMate/dist/RiftMate-3.4.3.exe",
+ "size": 10886656,
+ "sha256": "72e78e15dcae00273b3498899c9ecd2cec5a6d38b63b36f6824c80d2b9d40875",
+ "notes": "- Mòbil: a la selecció pots demanar als companys canviar l'ordre de pick, la posició o el campió, i acceptar o rebutjar el que et demanen\n- Mòbil: a l'ARAM, reroll i agafar campions de la banqueta"
 }
