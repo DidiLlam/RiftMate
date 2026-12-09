@@ -17,7 +17,7 @@ input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);ba
 .gr button{padding:4px;background:none;color:var(--muted);font-size:.66rem;font-weight:600;border:2px solid transparent;min-width:0}.gr button img{width:100%;aspect-ratio:1;border-radius:10px;display:block}
 .gr button.sel{border-color:var(--orange);color:var(--fg)}
 .gr .gh{grid-column:1/-1;margin:4px 0 0;font-size:.75rem;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
-#pickBox .lock{position:sticky;bottom:0}
+#pickBox .lock{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:40;box-shadow:0 -6px 16px #0009} /* above the tab bar, which is fixed at the bottom */
 .lock{width:100%;margin-top:10px;padding:16px;font-size:1.1rem;background:var(--orange);color:#1a0f05}.lock:disabled{opacity:.35}
 .sp{display:flex;gap:8px}.sp select{flex:1;padding:12px;border-radius:10px;background:#0c1311;color:var(--fg);border:1px solid var(--line);font-size:1rem}
 .pg{display:flex;flex-direction:column;gap:6px;margin-top:8px}.pg button{text-align:left}.pg button.cur{outline:2px solid var(--ready)}
@@ -160,7 +160,10 @@ function gotMsg(text, att){
   if (d.t === "res") {
     msg = d.ok ? "Fet." : d.why === "no_data" ? "No tinc partides de Challengers d'aquest campió." : (d.runes === false && d.runes_why === "full") ? "El client no té cap pàgina de runes lliure: esborra'n una." : "No s'ha pogut: " + (d.why || "?");
     if (d.a === "challenger" && d.ok) msg = d.runes ? "Runes dels Challengers posades." : msg;
-  } else if (d.at && (!csAt || d.at >= csAt)) { cs = d; csAt = d.at; if (cs.phase !== "ChampSelect") { sel = 0; selType = ""; } }
+  } else if (d.at && (!csAt || d.at >= csAt)) {
+    // a message without the list in the middle of your turn: keep the one you had (never leave you without champions)
+    if (d.phase === "ChampSelect" && (d.turn || d.next) && !(d.keys || []).length && (cs?.keys || []).length) d.keys = cs.keys;
+    cs = d; csAt = d.at; if (cs.phase !== "ChampSelect") { sel = 0; selType = ""; } }
   draw();
 }
 let linkUp = false;
@@ -240,13 +243,15 @@ function draw(){
 // what you can ask your teammates (swap pick order, position or champion) and what they ask you: Riot's own buttons
 const POS_CA = {TOP: "Top", JUNGLE: "Jungla", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Suport"};
 const SW_TXT = {pick: "Ordre", pos: "Posició", trade: "Campió"}, SW_ASK = {pick: "canviar l'ordre de pick", pos: "canviar la posició", trade: "canviar el campió"};
+const swSent = {};
 // your team in pick order (1 picks first), with what you can ask each one
 function teamHTML(){
   const rows = (cs.team || []).map((p, i) => {
     const who = p.me ? "Tu" : p.k ? esc(cName(p.k)) + (p.hover ? " ?" : "") : "—";
     const btns = p.me || !p.sw ? "" : Object.entries(p.sw).filter(([, x]) => x.st !== "RECEIVED").map(([kind, x]) =>
       x.st === "SENT" ? `<button class="swb sent" onclick="send({a:'swap',kind:'${kind}',id:${x.id},op:'cancel'})">${SW_TXT[kind]}… ✕</button>`
-      : x.st === "AVAILABLE" ? `<button class="swb" onclick="send({a:'swap',kind:'${kind}',id:${x.id},op:'request'})">⇄ ${SW_TXT[kind]}</button>` : "").join("");
+      : x.st === "AVAILABLE" && Date.now() - (swSent[kind + x.id] || 0) < 20000 ? `<button class="swb sent" disabled>${SW_TXT[kind]}: enviada</button>`
+      : x.st === "AVAILABLE" ? `<button class="swb" onclick="swSent['${kind}${x.id}']=Date.now();send({a:'swap',kind:'${kind}',id:${x.id},op:'request'});draw()">⇄ ${SW_TXT[kind]}</button>` : "").join("");
     return `<div class="tr${p.me ? " me" : ""}"><b class="n">${i + 1}</b>${img(p.k, p.hover ? "h" : "")}<span><b>${who}</b><small>${POS_CA[p.pos] || ""}</small></span><div>${btns}</div></div>`;
   }).join("");
   return `<div class="tlist">${rows}</div>`;
